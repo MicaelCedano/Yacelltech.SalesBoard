@@ -33,8 +33,8 @@ function portraitOffset(position: number, defaultOffset: number, imageSize: numb
 }
 
 function getPhotoStyle(framePortrait: boolean, { zoom, x, y }: SellerPhotoDisplay): React.CSSProperties {
-  const scale = zoom / 100;
   if (framePortrait) {
+    const scale = zoom / 100;
     const width = 648 / 340;
     const height = 1011 / 340;
     return {
@@ -47,8 +47,20 @@ function getPhotoStyle(framePortrait: boolean, { zoom, x, y }: SellerPhotoDispla
     };
   }
 
-  const position = `${x}% ${y}%`;
-  return { objectPosition: position, transformOrigin: position, transform: `scale(${scale})` };
+  const objectPosition = `${x}% ${y}%`;
+  if (zoom === 100) return { objectPosition };
+
+  // Size the image before it is drawn so the browser samples the original at the zoomed size.
+  const extraSize = zoom - 100;
+  return {
+    position: "absolute",
+    left: `${-(extraSize * x) / 100}%`,
+    top: `${-(extraSize * y) / 100}%`,
+    width: `${zoom}%`,
+    height: `${zoom}%`,
+    maxWidth: "none",
+    objectPosition,
+  };
 }
 
 export function getInitials(name: string): string {
