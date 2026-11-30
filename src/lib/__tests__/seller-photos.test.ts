@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/admin/upload/route";
+import { PATCH } from "@/app/api/admin/sellers/route";
 import { getSupabaseServerClient, verifyServerAdminSession } from "@/lib/supabase/server";
 import { createSeedDemoDatabase, readDemoDatabase, writeDemoDatabase } from "@/lib/demo-store";
 import { updateSellerRecord } from "@/lib/data-service";
@@ -82,5 +83,31 @@ describe("Fotografías y edición de vendedores", () => {
     const withoutPhoto = await updateSellerRecord({ id: seller.id, avatar_url: null }, actor);
     expect(withoutPhoto.avatar_url).toBeNull();
     expect(db.dailySales).toEqual(salesBefore);
+  });
+
+  it("guarda el encuadre, lo conserva en ediciones parciales y permite restablecerlo", async () => {
+    const db = createSeedDemoDatabase("daily_34_of_50");
+    const seller = db.sellers[0]!;
+    vi.mocked(readDemoDatabase).mockReturnValue(db);
+
+    const patchSeller = (changes: Record<string, unknown>) => PATCH(new NextRequest("http://localhost/api/admin/sellers", {
+      method: "PATCH",
+      body: JSON.stringify({ id: seller.id, ...changes }),
+    }));
+    const display = { size: 165, zoom: 200, x: 50, y: 25 };
+
+    expect((await patchSeller({ avatar_display: { ...display, size: 176 } })).status).toBe(400);
+    expect(writeDemoDatabase).not.toHaveBeenCalled();
+
+    const saved = await patchSeller({ avatar_display: display });
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).seller.avatar_display).toEqual(display);
+    expect(db.auditLogs[0]?.new_values).toMatchObject({ avatar_display: display });
+
+    const partial = await patchSeller({ show_on_board: false });
+    expect((await partial.json()).seller.avatar_display).toEqual(display);
+
+    const reset = await patchSeller({ avatar_display: null });
+    expect((await reset.json()).seller.avatar_display).toBeNull();
   });
 });

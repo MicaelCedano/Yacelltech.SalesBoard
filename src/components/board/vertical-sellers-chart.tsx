@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Crown, Flame, Moon, Trophy, Users } from "lucide-react";
 import { RankedSellerStat } from "@/types/salesboard";
@@ -33,9 +34,15 @@ export function VerticalSellersChart({
   const offCount = sellers.filter((item) => dayOffStatuses ? dayOffStatuses[item.seller.id] === true : item.isDayOff).length;
   const hasUnknownDaysOff = dayOffStatuses && sellers.some(item => dayOffStatuses[item.seller.id] == null);
   const hasPrize = Boolean(cleanPrizeName) || cleanPrizeValue > 0;
+  const maxPhotoSize = sellers.reduce((largest, { seller }) =>
+    seller.avatar_url ? Math.max(largest, seller.avatar_display?.size ?? 100) : largest, 100);
 
   return (
-    <section className="sellers-chart" aria-label="Gráfico vertical de puntos por vendedor">
+    <section
+      className="sellers-chart"
+      aria-label="Gráfico vertical de puntos por vendedor"
+      style={{ "--seller-avatar-max-scale": maxPhotoSize / 100 } as CSSProperties}
+    >
       <div className="chart-heading">
         <h1>{title}</h1>
         {showDaysOff && !hasUnknownDaysOff && <span>{sellers.length - offCount} trabajando · {offCount} de día libre</span>}
@@ -66,8 +73,13 @@ export function VerticalSellersChart({
                   aria-label={`${item.seller.full_name}: ${item.unitsSold} ${item.unitsSold === 1 ? "punto" : "puntos"}${item.rank ? `, posición ${item.rank}` : ""}`}
                 >
                   <div className="seller-identity">
-                    <div className="seller-avatar-wrap">
-                      <AvatarBadge className="seller-avatar" src={item.seller.avatar_url} name={item.seller.full_name} size="tv" />
+                    <div
+                      className="seller-avatar-wrap"
+                      style={item.seller.avatar_url && item.seller.avatar_display
+                        ? { "--seller-avatar-scale": item.seller.avatar_display.size / 100 } as CSSProperties
+                        : undefined}
+                    >
+                      <AvatarBadge className="seller-avatar" src={item.seller.avatar_url} name={item.seller.full_name} size="tv" photoDisplay={item.seller.avatar_display} />
                       {showStreaks && item.rank === 1 && (item.streakDays ?? 0) >= 3 && (
                         <svg className="seller-laurel" viewBox="0 0 140 112" aria-hidden="true" focusable="false">
                           <g className="seller-laurel-branch" transform="translate(-4 0)">

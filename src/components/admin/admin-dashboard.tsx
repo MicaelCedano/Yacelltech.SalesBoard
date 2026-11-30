@@ -14,6 +14,7 @@ import {
   formatShortDateEs,
   getSantoDomingoToday,
 } from "@/lib/date-utils";
+import { DEFAULT_SELLER_PHOTO_DISPLAY, type SellerPhotoDisplay } from "@/lib/seller-photo-display";
 import { broadcastBoardUpdate } from "@/hooks/use-salesboard-realtime";
 import { ThemeToggle } from "@/components/ui/appearance-provider";
 import { YacellTechLogo } from "@/components/ui/yacelltech-logo";
@@ -104,6 +105,7 @@ export function AdminDashboard({
   const [editingSellerId, setEditingSellerId] = useState<string | null>(null);
   const [sellerName, setSellerName] = useState("");
   const [sellerAvatarUrl, setSellerAvatarUrl] = useState("");
+  const [sellerAvatarDisplay, setSellerAvatarDisplay] = useState<SellerPhotoDisplay | null>(null);
   const [sellerOrder, setSellerOrder] = useState(1);
   const [sellerActive, setSellerActive] = useState(true);
   const [sellerShowOnBoard, setSellerShowOnBoard] = useState(true);
@@ -618,6 +620,7 @@ export function AdminDashboard({
     setEditingSellerId(seller.id);
     setSellerName(seller.full_name);
     setSellerAvatarUrl(seller.avatar_url ?? "");
+    setSellerAvatarDisplay(seller.avatar_display ?? null);
     setSellerOrder(seller.display_order);
     setSellerActive(seller.is_active);
     setSellerShowOnBoard(seller.show_on_board);
@@ -629,9 +632,17 @@ export function AdminDashboard({
     setEditingSellerId(null);
     setSellerName("");
     setSellerAvatarUrl("");
+    setSellerAvatarDisplay(null);
     setSellerOrder(rows.length + 1);
     setSellerActive(true);
     setSellerShowOnBoard(true);
+  };
+
+  const changeSellerPhoto = (url: string) => {
+    setSellerAvatarUrl(url);
+    setSellerAvatarDisplay((current) => current
+      ? { ...DEFAULT_SELLER_PHOTO_DISPLAY, size: current.size }
+      : null);
   };
 
   const handleSaveSeller = async (e: React.FormEvent) => {
@@ -647,6 +658,7 @@ export function AdminDashboard({
           ...(isEditing ? { id: editingSellerId } : { bar_color: "#007AFF" }),
           full_name: sellerName.trim(),
           avatar_url: sellerAvatarUrl.trim() ? sellerAvatarUrl.trim() : null,
+          avatar_display: sellerAvatarUrl.trim() ? sellerAvatarDisplay : null,
           display_order: Math.max(0, Math.floor(Number(sellerOrder) || 0)),
           is_active: sellerActive,
           show_on_board: sellerShowOnBoard,
@@ -1498,8 +1510,9 @@ export function AdminDashboard({
                     name={sellerName}
                     color="#007AFF"
                     uploading={isUploadingSellerPhoto}
-                    onChange={setSellerAvatarUrl}
-                    onUpload={(file) => uploadPhotoFile(file, setSellerAvatarUrl, setIsUploadingSellerPhoto)}
+                    onChange={changeSellerPhoto}
+                    onUpload={(file) => uploadPhotoFile(file, changeSellerPhoto, setIsUploadingSellerPhoto)}
+                    display={{ value: sellerAvatarDisplay, onChange: setSellerAvatarDisplay }}
                   />
 
                   <div className="grid grid-cols-2 gap-3">

@@ -47,7 +47,7 @@ function normalizeAppSettingsRow(raw: AppSettings | null | undefined): AppSettin
     id: 1,
     store_name: "YACELLTECH",
     board_title: "Ranking de puntos",
-    manager_name: "Roberto M�ndez",
+    manager_name: "Roberto Méndez",
     manager_label: "MANAGER GENERAL",
     manager_avatar_url: null,
     default_general_goal: 50,
@@ -109,7 +109,7 @@ function encodeTimezoneWithPrize(baseTimezone: string, prizeName: string, prizeV
 }
 /**
  * Obtiene el estado completo del tablero para una fecha o rango de fechas.
- * P�blico: solo expone los campos destinados al tablero; nunca expone audit_logs ni perfiles privados.
+ * Público: solo expone los campos destinados al tablero; nunca expone audit_logs ni perfiles privados.
  */
 export async function fetchSalesBoardSnapshot(params?: {
   preset?: DateFilterPreset;
@@ -200,7 +200,7 @@ export async function fetchSalesBoardSnapshot(params?: {
       supabase.rpc("board_days_off_for_date", { p_date: selectedDate }),
       supabase.from("leadership_daily_closures").select("closure_date,leader_ids").lt("closure_date", today).order("closure_date", { ascending: false }).range(0, 999),
     ]);
-    if (daysOffRes.error || firstClosures.error) throw new Error("No se pudieron cargar los d�as libres o cierres de liderazgo.");
+    if (daysOffRes.error || firstClosures.error) throw new Error("No se pudieron cargar los días libres o cierres de liderazgo.");
     const closures: { closure_date: string; leader_ids: string[] }[] = firstClosures.data ?? [];
     for (let offset = 1000; closures.length === offset; offset += 1000) {
       const page = await supabase.from("leadership_daily_closures").select("closure_date,leader_ids").lt("closure_date", today).order("closure_date", { ascending: false }).range(offset, offset + 999);
@@ -220,7 +220,7 @@ export async function fetchSalesBoardSnapshot(params?: {
     });
   }
 
-  // Modo de demostraci�n local (aislado de producci�n)
+  // Modo de demostración local (aislado de producción)
   const demoDb = readDemoDatabase();
   if (preset === "thisMonth") {
     const marker = demoDb.dailyGoals.find((g) => g.goal_date === CYCLE_START_MARKER_GOAL_DATE);
@@ -329,7 +329,7 @@ export async function saveBatchDailySales(
         return { snapshot, updatedCount: rpcCount };
       }
 
-      // Fallback directo para devoluci�n en Supabase
+      // Fallback directo para devolución en Supabase
       const auditBefore: { seller_id: string; seller_name: string; units_sold: number }[] = [];
       const auditAfter: { seller_id: string; seller_name: string; units_sold: number }[] = [];
       let count = 0;
@@ -347,7 +347,7 @@ export async function saveBatchDailySales(
 
         const prevUnits = (saleRow as DailySaleRecord | null)?.units_sold ?? 0;
         if (prevUnits < entry.units_sold) {
-          throw new Error(`No se puede aplicar la devoluci�n: el vendedor ${sellerRow.full_name} solo tiene ${prevUnits} punto(s) en esta fecha y se intentan descontar ${entry.units_sold}.`);
+          throw new Error(`No se puede aplicar la devolución: el vendedor ${sellerRow.full_name} solo tiene ${prevUnits} punto(s) en esta fecha y se intentan descontar ${entry.units_sold}.`);
         }
         const nextUnits = prevUnits - entry.units_sold;
 
@@ -395,12 +395,12 @@ export async function saveBatchDailySales(
     });
     return { snapshot, updatedCount: Number(data?.updatedCount ?? 0) };
   }
-  // Modo demostraci�n local
+  // Modo demostración local
   const demoDb = readDemoDatabase();
   const previousRequest = demoDb.auditLogs.find((log) => log.id === requestId);
   if (previousRequest) {
     if (previousRequest.actor_id !== actor.userId || JSON.stringify(previousRequest.new_values?.request) !== JSON.stringify(operation)) {
-      throw new Error("CONFLICT: Esta operaci�n ya existe con otros datos.");
+      throw new Error("CONFLICT: Esta operación ya existe con otros datos.");
     }
     return { snapshot: await fetchSalesBoardSnapshot({ preset: "custom", customStart: input.sale_date, customEnd: input.sale_date }), updatedCount: 0 };
   }
@@ -418,7 +418,7 @@ export async function saveBatchDailySales(
           const prev = previous?.units_sold ?? 0;
           if (prev < entry.units_sold) {
             const seller = demoDb.sellers.find((s) => s.id === entry.seller_id);
-            throw new Error(`No se puede aplicar la devoluci�n: el vendedor ${seller?.full_name ?? entry.seller_id} solo tiene ${prev} punto(s) en esta fecha y se intentan descontar ${entry.units_sold}.`);
+            throw new Error(`No se puede aplicar la devolución: el vendedor ${seller?.full_name ?? entry.seller_id} solo tiene ${prev} punto(s) en esta fecha y se intentan descontar ${entry.units_sold}.`);
           }
           total = prev - entry.units_sold;
         }
@@ -471,7 +471,7 @@ export async function saveBatchDailySales(
 }
 
 /**
- * Cierra el mes/ciclo actual y reinicia la pantalla p�blica y el contador activo a 0,
+ * Cierra el mes/ciclo actual y reinicia la pantalla pública y el contador activo a 0,
  * preservando intacto el historial diario de cada vendedor en reportes y Excel.
  */
 export async function closeCurrentMonthAndResetBoard(
@@ -538,7 +538,7 @@ export async function closeCurrentMonthAndResetBoard(
   if (supabase) {
     const existingAudit = await supabase.from("audit_logs").select("id").eq("id", requestId).maybeSingle();
     if (!existingAudit.data) {
-      // Reiniciar a 0 �nicamente la fecha de cierre para que el nuevo ciclo empiece en 0 sin borrar d�as anteriores
+      // Reiniciar a 0 únicamente la fecha de cierre para que el nuevo ciclo empiece en 0 sin borrar días anteriores
       const { data: todaySales, error: salesErr } = await supabase
         .from("daily_sales")
         .select("*")
@@ -597,7 +597,7 @@ export async function closeCurrentMonthAndResetBoard(
     };
   }
 
-  // Modo demostraci�n local
+  // Modo demostración local
   const demoDb = readDemoDatabase();
   const alreadyProcessed = demoDb.auditLogs.some((log) => log.id === requestId);
   if (!alreadyProcessed) {
@@ -662,7 +662,7 @@ export async function closeCurrentMonthAndResetBoard(
 }
 
 /**
- * Elimina registros de prueba anteriores a una fecha espec�fica,
+ * Elimina registros de prueba anteriores a una fecha específica,
  * conservando el ciclo y las ventas a partir de dicha fecha.
  */
 export async function purgeTestHistoryBeforeDate(
@@ -709,7 +709,7 @@ export async function purgeTestHistoryBeforeDate(
     };
   }
 
-  // Modo demostraci�n local
+  // Modo demostración local
   const demoDb = readDemoDatabase();
   const initialSalesCount = demoDb.dailySales.length;
   const initialGoalsCount = demoDb.dailyGoals.length;
@@ -729,9 +729,9 @@ export async function purgeTestHistoryBeforeDate(
 }
 
 /**
- * Reinicia por completo los puntos del ciclo actual a partir de una fecha espec�fica (por defecto 2026-10-29),
+ * Reinicia por completo los puntos del ciclo actual a partir de una fecha específica (por defecto 2026-10-29),
  * actualizando el marcador del ciclo oficial y eliminando las ventas acumuladas para volver a cargar
- * los puntos d�a por d�a desde cero.
+ * los puntos día por día desde cero.
  */
 export async function resetCycleStartingFromDate(
   startDate: string = "2026-10-29",
@@ -778,7 +778,7 @@ export async function resetCycleStartingFromDate(
       });
     }
 
-    // 4. Registrar auditor�a del reinicio
+    // 4. Registrar auditoría del reinicio
     await supabase.from("audit_logs").insert({
       id: crypto.randomUUID(),
       actor_id: actor.userId,
@@ -796,11 +796,11 @@ export async function resetCycleStartingFromDate(
 
     return {
       deletedSalesCount: deletedSales?.length ?? 0,
-      message: `Ciclo reiniciado con �xito desde el ${formatShortDateEs(startDate)}. Los puntos quedaron en 0 y listos para cargar d�a por d�a.`,
+      message: `Ciclo reiniciado con éxito desde el ${formatShortDateEs(startDate)}. Los puntos quedaron en 0 y listos para cargar día por día.`,
     };
   }
 
-  // Modo demostraci�n local
+  // Modo demostración local
   const demoDb = readDemoDatabase();
   const deletedSalesCount = demoDb.dailySales.length;
   demoDb.dailySales = [];
@@ -825,7 +825,7 @@ export async function resetCycleStartingFromDate(
 
   return {
     deletedSalesCount,
-    message: `Ciclo reiniciado con �xito desde el ${formatShortDateEs(startDate)}.`,
+    message: `Ciclo reiniciado con éxito desde el ${formatShortDateEs(startDate)}.`,
   };
 }
 
@@ -845,6 +845,7 @@ export async function createSellerRecord(
       .insert({
         full_name: input.full_name,
         avatar_url: input.avatar_url ?? null,
+        ...(input.avatar_display ? { avatar_display: input.avatar_display } : {}),
         bar_color: input.bar_color,
         individual_goal: 0,
         is_active: input.is_active,
@@ -877,6 +878,7 @@ export async function createSellerRecord(
     id: crypto.randomUUID(),
     full_name: input.full_name,
     avatar_url: input.avatar_url ?? null,
+    avatar_display: input.avatar_display ?? null,
     bar_color: input.bar_color,
     individual_goal: 0,
     is_active: input.is_active,
@@ -902,6 +904,7 @@ export async function createSellerRecord(
     new_values: {
       full_name: newSeller.full_name,
       avatar_url: newSeller.avatar_url,
+      avatar_display: newSeller.avatar_display,
       display_order: newSeller.display_order,
       individual_goal: newSeller.individual_goal,
       bar_color: newSeller.bar_color,
@@ -936,6 +939,7 @@ export async function updateSellerRecord(
     const updatePayload: Record<string, unknown> = { updated_at: nowIso };
     if (input.full_name !== undefined) updatePayload.full_name = input.full_name;
     if (input.avatar_url !== undefined) updatePayload.avatar_url = input.avatar_url;
+    if (input.avatar_display !== undefined) updatePayload.avatar_display = input.avatar_display;
     if (input.bar_color !== undefined) updatePayload.bar_color = input.bar_color;
     if (input.is_active !== undefined) updatePayload.is_active = input.is_active;
     if (input.show_on_board !== undefined)
@@ -981,6 +985,8 @@ export async function updateSellerRecord(
     full_name: input.full_name ?? previous.full_name,
     avatar_url:
       input.avatar_url !== undefined ? input.avatar_url : previous.avatar_url,
+    avatar_display:
+      input.avatar_display !== undefined ? input.avatar_display : previous.avatar_display,
     bar_color: input.bar_color ?? previous.bar_color,
     is_active: input.is_active ?? previous.is_active,
     show_on_board: input.show_on_board ?? previous.show_on_board,
@@ -1001,6 +1007,7 @@ export async function updateSellerRecord(
     previous_values: {
       full_name: previous.full_name,
       avatar_url: previous.avatar_url,
+      avatar_display: previous.avatar_display ?? null,
       display_order: previous.display_order,
       individual_goal: previous.individual_goal,
       bar_color: previous.bar_color,
@@ -1010,6 +1017,7 @@ export async function updateSellerRecord(
     new_values: {
       full_name: updated.full_name,
       avatar_url: updated.avatar_url,
+      avatar_display: updated.avatar_display ?? null,
       display_order: updated.display_order,
       individual_goal: updated.individual_goal,
       bar_color: updated.bar_color,
@@ -1024,7 +1032,7 @@ export async function updateSellerRecord(
 }
 
 /**
- * Actualiza la configuraci�n del Manager General y meta general predeterminada.
+ * Actualiza la configuración del Manager General y meta general predeterminada.
  * Nota: El total del Manager nunca se introduce manualmente; siempre se calcula desde las ventas.
  */
 export async function updateManagerSettingsRecord(
@@ -1047,7 +1055,7 @@ export async function updateManagerSettingsRecord(
       currentSettings.version !== input.expected_version
     ) {
       throw new Error(
-        "CONFLICT: La configuraci�n del Manager fue modificada por otro administrador. Recarga la p�gina."
+        "CONFLICT: La configuración del Manager fue modificada por otro administrador. Recarga la página."
       );
     }
 
@@ -1205,8 +1213,8 @@ export async function fetchAuditLogs(limit = 40): Promise<AuditLogEntry[]> {
 }
 
 /**
- * Inicializa expl�cita y seguramente los datos de demostraci�n (5 vendedores con cantidades y metas).
- * Verifica que no existan vendedores reales de producci�n (`is_demo = false`) antes de proceder.
+ * Inicializa explícita y seguramente los datos de demostración (5 vendedores con cantidades y metas).
+ * Verifica que no existan vendedores reales de producción (`is_demo = false`) antes de proceder.
  */
 export async function initializeExplicitDemoData(
   preset: "daily_34_of_50" | "high_volume_350",
@@ -1216,7 +1224,7 @@ export async function initializeExplicitDemoData(
   const supabase = await getSupabaseServerClient();
 
   if (supabase) {
-    // Seguridad: Verificar que no existan vendedores reales de producci�n
+    // Seguridad: Verificar que no existan vendedores reales de producción
     const { data: realSellers, error: countError } = await supabase
       .from("sellers")
       .select("*")
@@ -1229,7 +1237,7 @@ export async function initializeExplicitDemoData(
 
     if (realSellers.some((seller) => !seller.is_manager)) {
       throw new Error(
-        "Operaci�n bloqueada por seguridad: Existen vendedores reales de producci�n. No se permite mezclar datos de demostraci�n con producci�n."
+        "Operación bloqueada por seguridad: Existen vendedores reales de producción. No se permite mezclar datos de demostración con producción."
       );
     }
 

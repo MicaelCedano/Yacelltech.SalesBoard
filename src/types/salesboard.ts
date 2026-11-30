@@ -1,3 +1,5 @@
+import type { SellerPhotoDisplay } from "@/lib/seller-photo-display";
+
 export type UserRole = "admin" | "viewer";
 
 export interface Profile {
@@ -36,6 +38,7 @@ export interface Seller {
   full_name: string;
   is_manager?: boolean;
   avatar_url: string | null;
+  avatar_display?: SellerPhotoDisplay | null;
   bar_color: string;
   individual_goal: number;
   is_active: boolean;

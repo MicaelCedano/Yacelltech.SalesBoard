@@ -1,8 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { AvatarBadge } from "@/components/ui/avatar-badge";
+import {
+  DEFAULT_SELLER_PHOTO_DISPLAY,
+  SELLER_PHOTO_CONTROLS,
+  type SellerPhotoDisplay,
+} from "@/lib/seller-photo-display";
 
 interface SellerPhotoFieldProps {
   label?: string;
@@ -12,16 +17,66 @@ interface SellerPhotoFieldProps {
   uploading: boolean;
   onChange: (url: string) => void;
   onUpload: (file: File) => Promise<void>;
+  display?: {
+    value: SellerPhotoDisplay | null;
+    onChange: (display: SellerPhotoDisplay | null) => void;
+  };
 }
 
-export function SellerPhotoField({ label = "Fotografía del vendedor", url, name, color, uploading, onChange, onUpload }: SellerPhotoFieldProps) {
+export function SellerPhotoField({ label = "Fotografía del vendedor", url, name, color, uploading, onChange, onUpload, display }: SellerPhotoFieldProps) {
   const id = useId();
+  const showEditor = Boolean(url && display);
+  const photo = display?.value ?? DEFAULT_SELLER_PHOTO_DISPLAY;
 
   return (
     <div className="rounded-xl border border-separator bg-muted p-4">
       <p className="mb-3 text-sm font-medium text-foreground">{label}</p>
+      {showEditor && display && (
+        <div className="mb-4 flex flex-wrap items-start justify-center gap-x-4 gap-y-3 border-b border-separator pb-4">
+          <figure className="w-36 shrink-0 text-center" aria-label="Vista previa en TV">
+            <figcaption className="mb-2 text-xs font-semibold text-secondary">Vista previa en TV</figcaption>
+            <div className="flex h-36 items-center justify-center">
+              <div className="seller-avatar-wrap" style={{ "--seller-avatar-scale": photo.size / 100 } as CSSProperties}>
+                <AvatarBadge src={url} name={name || "Vendedor"} size="tv" className="seller-avatar" photoDisplay={photo} />
+              </div>
+            </div>
+          </figure>
+          <div className="min-w-[min(100%,10rem)] flex-1 space-y-2">
+            {(Object.keys(SELLER_PHOTO_CONTROLS) as (keyof SellerPhotoDisplay)[]).map((key) => {
+              const { label, min, max } = SELLER_PHOTO_CONTROLS[key];
+              const controlId = `${id}-${key}`;
+              return (
+                <div key={key}>
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <label htmlFor={controlId} className="font-semibold text-foreground">{label}</label>
+                    <span className="tabular-nums text-secondary" aria-hidden="true">{photo[key]}%</span>
+                  </div>
+                  <input
+                    id={controlId}
+                    type="range"
+                    min={min}
+                    max={max}
+                    value={photo[key]}
+                    aria-valuetext={`${photo[key]}%`}
+                    className="block h-5 w-full cursor-pointer accent-accent focus-visible:outline-accent"
+                    onChange={(event) => display.onChange({ ...photo, [key]: event.currentTarget.valueAsNumber })}
+                  />
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              disabled={!display.value}
+              onClick={() => display.onChange(null)}
+              className="rounded text-xs font-semibold text-accent hover:underline focus-visible:outline-accent disabled:opacity-50 disabled:no-underline"
+            >
+              Restablecer foto
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-4">
-        <AvatarBadge src={url || null} name={name || "Vendedor"} accentColor={color} size="xl" />
+        {!showEditor && <AvatarBadge src={url || null} name={name || "Vendedor"} accentColor={color} size="xl" />}
         <div className="min-w-0 flex-1 space-y-2">
           <label htmlFor={id} className="flex items-center gap-2 text-sm font-semibold text-secondary">
             <Camera className="h-4 w-4" aria-hidden="true" />

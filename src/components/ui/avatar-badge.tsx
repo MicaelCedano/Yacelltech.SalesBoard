@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { DEFAULT_SELLER_PHOTO_DISPLAY, type SellerPhotoDisplay } from "@/lib/seller-photo-display";
 import { cn } from "@/lib/utils";
 
 interface AvatarBadgeProps {
@@ -10,6 +11,7 @@ interface AvatarBadgeProps {
   size?: "sm" | "md" | "lg" | "xl" | "tv";
   isFirstPlace?: boolean;
   className?: string;
+  photoDisplay?: SellerPhotoDisplay | null;
 }
 
 const SIZE_CLASSES: Record<NonNullable<AvatarBadgeProps["size"]>, string> = {
@@ -23,14 +25,31 @@ const SIZE_CLASSES: Record<NonNullable<AvatarBadgeProps["size"]>, string> = {
 // Existing YacellTech uploads are 648×1011 promotional cards. Their portrait
 // occupies this square, above the printed name. Frame it without rewriting the
 // original upload; ordinary photos continue using the normal centered crop.
-const PORTRAIT_CARD_FRAME: React.CSSProperties = {
-  position: "absolute",
-  left: `${(-154 / 340) * 100}%`,
-  top: `${(-180 / 340) * 100}%`,
-  width: `${(648 / 340) * 100}%`,
-  height: `${(1011 / 340) * 100}%`,
-  maxWidth: "none",
-};
+function portraitOffset(position: number, defaultOffset: number, imageSize: number, zoom: number) {
+  const center = defaultOffset * zoom + (1 - zoom) / 2;
+  // 50 keeps the original portrait centered; the endpoints reach the image edges.
+  const edge = position <= 50 ? 0 : 1 - imageSize * zoom;
+  return `${(center + (edge - center) * Math.abs(position - 50) / 50) * 100}%`;
+}
+
+function getPhotoStyle(framePortrait: boolean, { zoom, x, y }: SellerPhotoDisplay): React.CSSProperties {
+  const scale = zoom / 100;
+  if (framePortrait) {
+    const width = 648 / 340;
+    const height = 1011 / 340;
+    return {
+      position: "absolute",
+      left: portraitOffset(x, -154 / 340, width, scale),
+      top: portraitOffset(y, -180 / 340, height, scale),
+      width: `${width * scale * 100}%`,
+      height: `${height * scale * 100}%`,
+      maxWidth: "none",
+    };
+  }
+
+  const position = `${x}% ${y}%`;
+  return { objectPosition: position, transformOrigin: position, transform: `scale(${scale})` };
+}
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -46,6 +65,7 @@ export function AvatarBadge({
   size = "md",
   isFirstPlace = false,
   className,
+  photoDisplay,
 }: AvatarBadgeProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [portraitCardSrc, setPortraitCardSrc] = useState<string | null>(null);
@@ -80,7 +100,7 @@ export function AvatarBadge({
           onLoad={(event) => updateFraming(event.currentTarget)}
           onError={() => setFailedSrc(src ?? null)}
           data-framing={framePortrait ? "portrait-card" : "photo"}
-          style={framePortrait ? PORTRAIT_CARD_FRAME : undefined}
+          style={getPhotoStyle(framePortrait, photoDisplay ?? DEFAULT_SELLER_PHOTO_DISPLAY)}
           className="h-full w-full object-cover bg-muted"
         />
       ) : (

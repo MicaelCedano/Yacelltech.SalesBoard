@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SELLER_PHOTO_CONTROLS } from "@/lib/seller-photo-display";
 
 export const dateStringSchema = z
   .string()
@@ -62,6 +63,10 @@ export const pointsReportRangeSchema = z.object({
 }).refine((range) => range.startDate <= range.endDate, "La fecha inicial no puede ser posterior a la final")
   .refine((range) => (Date.parse(range.endDate) - Date.parse(range.startDate)) / 86400000 < 366, "Selecciona un rango de hasta 366 días");
 
+function photoControlValue({ min, max }: { min: number; max: number }) {
+  return z.number().int().min(min).max(max);
+}
+
 export const createSellerSchema = z.object({
   full_name: z
     .string()
@@ -69,6 +74,12 @@ export const createSellerSchema = z.object({
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .max(60, "El nombre no puede exceder 60 caracteres"),
   avatar_url: z.string().url("URL de fotografía inválida").nullable().optional(),
+  avatar_display: z.object({
+    size: photoControlValue(SELLER_PHOTO_CONTROLS.size),
+    zoom: photoControlValue(SELLER_PHOTO_CONTROLS.zoom),
+    x: photoControlValue(SELLER_PHOTO_CONTROLS.x),
+    y: photoControlValue(SELLER_PHOTO_CONTROLS.y),
+  }, "Los ajustes de la fotografía no son válidos").nullable().optional(),
   bar_color: hexColorSchema,
   individual_goal: nonNegativeIntSchema.optional(),
   is_active: z.boolean().default(true),
