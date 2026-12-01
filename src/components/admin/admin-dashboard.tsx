@@ -582,14 +582,14 @@ export function AdminDashboard({
     file: File,
     onUrlReady: (url: string) => void,
     setUploading: (val: boolean) => void
-  ) => {
+  ): Promise<boolean> => {
     if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
       showNotification("error", "Formato no permitido. Usa JPG, PNG, WebP o AVIF.");
-      return;
+      return false;
     }
     if (file.size === 0 || file.size > 5 * 1024 * 1024) {
       showNotification("error", "Selecciona una fotografía de entre 1 byte y 5 MB.");
-      return;
+      return false;
     }
     setUploading(true);
     try {
@@ -605,11 +605,13 @@ export function AdminDashboard({
       }
       onUrlReady(data.url);
       showNotification("success", "Fotografía lista. Guarda los cambios para publicarla.");
+      return true;
     } catch (err) {
       showNotification(
         "error",
         err instanceof Error ? err.message : "Error al subir imagen"
       );
+      return false;
     } finally {
       setUploading(false);
     }
@@ -1506,6 +1508,7 @@ export function AdminDashboard({
                   </div>
 
                   <SellerPhotoField
+                    key={editingSellerId ?? "new"}
                     url={sellerAvatarUrl}
                     name={sellerName}
                     color="#007AFF"

@@ -17,7 +17,7 @@ interface SellerPhotoFieldProps {
   color: string;
   uploading: boolean;
   onChange: (url: string) => void;
-  onUpload: (file: File) => Promise<void>;
+  onUpload: (file: File) => Promise<boolean | void>;
   display?: {
     value: SellerPhotoDisplay | null;
     onChange: (display: SellerPhotoDisplay | null) => void;
@@ -83,8 +83,8 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
           busy={uploading}
           onCancel={() => setPendingFile(null)}
           onConfirm={async (cropped) => {
-            await onUpload(cropped);
-            setPendingFile(null);
+            const ok = await onUpload(cropped);
+            if (ok !== false) setPendingFile(null);
           }}
         />
       )}
