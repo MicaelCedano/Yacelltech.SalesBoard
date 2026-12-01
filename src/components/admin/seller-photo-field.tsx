@@ -14,6 +14,8 @@ import {
 interface SellerPhotoFieldProps {
   label?: string;
   url: string;
+  /** Foto ya guardada del vendedor; si difiere de `url`, se avisa que falta guardar. */
+  savedUrl?: string;
   name: string;
   color: string;
   uploading: boolean;
@@ -25,7 +27,7 @@ interface SellerPhotoFieldProps {
   };
 }
 
-export function SellerPhotoField({ label = "Fotografía del vendedor", url, name, color, uploading, onChange, onUpload, display }: SellerPhotoFieldProps) {
+export function SellerPhotoField({ label = "Fotografía del vendedor", url, savedUrl, name, color, uploading, onChange, onUpload, display }: SellerPhotoFieldProps) {
   const id = useId();
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const showEditor = Boolean(url && display);
@@ -57,6 +59,11 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
   return (
     <div className="rounded-xl border border-separator bg-muted p-4">
       <p className="mb-3 text-sm font-medium text-foreground">{label}</p>
+      {savedUrl !== undefined && url !== savedUrl && (
+        <p role="status" className="mb-3 rounded-lg bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900">
+          Foto sin guardar: pulsa «Guardar cambios» al final del formulario para publicarla en el tablero.
+        </p>
+      )}
       {showEditor && display && (
         <div className="mb-4 flex flex-wrap items-start justify-center gap-x-4 gap-y-3 border-b border-separator pb-4">
           <figure className="w-36 shrink-0 text-center" aria-label="Vista previa en TV">

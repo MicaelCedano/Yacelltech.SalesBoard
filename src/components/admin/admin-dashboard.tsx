@@ -103,6 +103,7 @@ export function AdminDashboard({
   // Estado de Gestión de Vendedores (Sección 7.2)
   const sellerFormRef = useRef<HTMLFormElement>(null);
   const [editingSellerId, setEditingSellerId] = useState<string | null>(null);
+  const [savedSellerAvatarUrl, setSavedSellerAvatarUrl] = useState("");
   const [sellerName, setSellerName] = useState("");
   const [sellerAvatarUrl, setSellerAvatarUrl] = useState("");
   const [sellerAvatarDisplay, setSellerAvatarDisplay] = useState<SellerPhotoDisplay | null>(null);
@@ -622,6 +623,7 @@ export function AdminDashboard({
     setEditingSellerId(seller.id);
     setSellerName(seller.full_name);
     setSellerAvatarUrl(seller.avatar_url ?? "");
+    setSavedSellerAvatarUrl(seller.avatar_url ?? "");
     setSellerAvatarDisplay(seller.avatar_display ?? null);
     setSellerOrder(seller.display_order);
     setSellerActive(seller.is_active);
@@ -634,6 +636,7 @@ export function AdminDashboard({
     setEditingSellerId(null);
     setSellerName("");
     setSellerAvatarUrl("");
+    setSavedSellerAvatarUrl("");
     setSellerAvatarDisplay(null);
     setSellerOrder(rows.length + 1);
     setSellerActive(true);
@@ -1510,6 +1513,7 @@ export function AdminDashboard({
                   <SellerPhotoField
                     key={editingSellerId ?? "new"}
                     url={sellerAvatarUrl}
+                    savedUrl={savedSellerAvatarUrl}
                     name={sellerName}
                     color="#007AFF"
                     uploading={isUploadingSellerPhoto}
