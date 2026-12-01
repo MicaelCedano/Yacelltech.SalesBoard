@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { AvatarBadge } from "@/components/ui/avatar-badge";
 import { PhotoCropper } from "@/components/admin/photo-cropper";
+import { CROP_OUTPUT_SIZE } from "@/lib/photo-crop";
 import {
   DEFAULT_SELLER_PHOTO_DISPLAY,
   SELLER_PHOTO_CONTROLS,
@@ -29,6 +30,29 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const showEditor = Boolean(url && display);
   const photo = display?.value ?? DEFAULT_SELLER_PHOTO_DISPLAY;
+  // Las fotos recortadas aquí salen exactamente de 512×512: el recorte ya es el encuadre.
+  const [croppedUrl, setCroppedUrl] = useState<string | null>(null);
+  const isCropped = Boolean(url && croppedUrl === url);
+  useEffect(() => {
+    if (!url) return;
+    let active = true;
+    const probe = new Image();
+    probe.onload = () => {
+      if (active && probe.naturalWidth === CROP_OUTPUT_SIZE && probe.naturalHeight === CROP_OUTPUT_SIZE) setCroppedUrl(url);
+    };
+    probe.src = url;
+    return () => { active = false; };
+  }, [url]);
+  const displayValue = display?.value;
+  const onDisplayChange = display?.onChange;
+  useEffect(() => {
+    // Un recorte reemplaza los ajustes viejos de zoom y posición.
+    if (!isCropped || !displayValue || !onDisplayChange) return;
+    const { zoom, x, y } = DEFAULT_SELLER_PHOTO_DISPLAY;
+    if (displayValue.zoom !== zoom || displayValue.x !== x || displayValue.y !== y) {
+      onDisplayChange({ ...displayValue, zoom, x, y });
+    }
+  }, [isCropped, displayValue, onDisplayChange]);
 
   return (
     <div className="rounded-xl border border-separator bg-muted p-4">
@@ -44,7 +68,7 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
             </div>
           </figure>
           <div className="min-w-[min(100%,10rem)] flex-1 space-y-2">
-            {(Object.keys(SELLER_PHOTO_CONTROLS) as (keyof SellerPhotoDisplay)[]).map((key) => {
+            {(Object.keys(SELLER_PHOTO_CONTROLS) as (keyof SellerPhotoDisplay)[]).filter((key) => !isCropped || key === "size").map((key) => {
               const { label, min, max } = SELLER_PHOTO_CONTROLS[key];
               const controlId = `${id}-${key}`;
               return (
@@ -66,6 +90,11 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
                 </div>
               );
             })}
+            {isCropped && (
+              <p className="text-xs leading-relaxed text-secondary">
+                El encuadre es el del recorte. Para cambiarlo, sube la foto de nuevo y recórtala.
+              </p>
+            )}
             <button
               type="button"
               disabled={!display.value}

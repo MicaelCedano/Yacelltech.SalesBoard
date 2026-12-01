@@ -44,7 +44,7 @@ export function initialCrop(width: number, height: number): CropState {
     });
   }
   const portrait = height > width;
-  const zoom = portrait ? Math.min(CROP_MAX_ZOOM, Math.max(1, Math.min(2.5, height / width / 0.9))) : 1;
+  const zoom = portrait ? Math.min(CROP_MAX_ZOOM, Math.max(1, Math.min(3, height / width / 0.7))) : 1;
   const side = cropSide(width, height, zoom);
   return clampCrop(width, height, { zoom, cx: 0.5, cy: portrait ? (side * 0.55) / height : 0.5 });
 }
