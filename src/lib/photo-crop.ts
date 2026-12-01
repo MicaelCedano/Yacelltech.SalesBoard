@@ -1,5 +1,5 @@
 export const CROP_OUTPUT_SIZE = 512;
-export const CROP_MAX_ZOOM = 4;
+export const CROP_MAX_ZOOM = 6;
 
 export interface CropState {
   /** 1 = la foto apenas cubre el círculo. */
@@ -32,8 +32,19 @@ export function clampCrop(width: number, height: number, { zoom, cx, cy }: CropS
  * medio cuerpo) sube el recorte para que la cara quede arriba y grande.
  */
 export function initialCrop(width: number, height: number): CropState {
+  // Tarjetas promocionales de YacellTech (648×1011): el retrato ocupa un cuadro
+  // conocido sobre el nombre impreso. Se enmarca cerrado en cabeza y hombros.
+  if (width * 1011 === height * 648) {
+    const unit = width / 648;
+    const side = 250 * unit;
+    return clampCrop(width, height, {
+      zoom: Math.min(width, height) / side,
+      cx: (324 * unit) / width,
+      cy: (300 * unit) / height,
+    });
+  }
   const portrait = height > width;
-  const zoom = portrait ? Math.min(CROP_MAX_ZOOM, Math.max(1, Math.min(2, height / width / 1.1))) : 1;
+  const zoom = portrait ? Math.min(CROP_MAX_ZOOM, Math.max(1, Math.min(2.5, height / width / 0.9))) : 1;
   const side = cropSide(width, height, zoom);
   return clampCrop(width, height, { zoom, cx: 0.5, cy: portrait ? (side * 0.55) / height : 0.5 });
 }
