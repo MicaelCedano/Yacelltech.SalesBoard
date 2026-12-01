@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { AvatarBadge } from "@/components/ui/avatar-badge";
+import { PhotoCropper } from "@/components/admin/photo-cropper";
 import {
   DEFAULT_SELLER_PHOTO_DISPLAY,
   SELLER_PHOTO_CONTROLS,
@@ -25,6 +26,7 @@ interface SellerPhotoFieldProps {
 
 export function SellerPhotoField({ label = "Fotografía del vendedor", url, name, color, uploading, onChange, onUpload, display }: SellerPhotoFieldProps) {
   const id = useId();
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const showEditor = Boolean(url && display);
   const photo = display?.value ?? DEFAULT_SELLER_PHOTO_DISPLAY;
 
@@ -75,6 +77,17 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
           </div>
         </div>
       )}
+      {pendingFile && (
+        <PhotoCropper
+          file={pendingFile}
+          busy={uploading}
+          onCancel={() => setPendingFile(null)}
+          onConfirm={async (cropped) => {
+            await onUpload(cropped);
+            setPendingFile(null);
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-4">
         {!showEditor && <AvatarBadge src={url || null} name={name || "Vendedor"} accentColor={color} size="xl" />}
         <div className="min-w-0 flex-1 space-y-2">
@@ -92,7 +105,7 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
-              if (file) void onUpload(file);
+              if (file) setPendingFile(file);
             }}
           />
           {url && (
@@ -103,7 +116,7 @@ export function SellerPhotoField({ label = "Fotografía del vendedor", url, name
         </div>
       </div>
       <p id={`${id}-help`} className="mt-3 text-xs leading-relaxed text-secondary">
-        JPG, PNG, WebP o AVIF · Máximo 5 MB. Guarda los cambios para publicar la foto. Sin foto se mostrarán las iniciales. Para un resultado más limpio, usa un retrato sin texto ni logos.
+        JPG, PNG, WebP o AVIF · Máximo 5 MB. Podrás recortarla antes de subirla. Guarda los cambios para publicar la foto. Sin foto se mostrarán las iniciales. Para un resultado más limpio, usa un retrato sin texto ni logos.
       </p>
       <details className="mt-3 text-xs text-secondary">
         <summary className="cursor-pointer rounded focus-visible:outline-accent">Usar un enlace de fotografía</summary>
