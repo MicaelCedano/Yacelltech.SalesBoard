@@ -17,4 +17,11 @@ describe("photo-crop", () => {
     expect(initialCrop(1000, 1000)).toEqual({ zoom: 1, cx: 0.5, cy: 0.5 });
     expect(initialCrop(2000, 1000).cx).toBe(0.5);
   });
+  it("frames the known 648x1011 card tightly on the portrait", () => {
+    const c = initialCrop(648, 1011);
+    const r = cropRect(648, 1011, c);
+    expect(r.side).toBeLessThan(300);
+    expect(r.sy).toBeGreaterThan(150);
+    expect(r.sy + r.side).toBeLessThan(520);
+  });
 });

@@ -85,7 +85,7 @@ export function PhotoCropper({ file, busy = false, onCancel, onConfirm }: PhotoC
   return (
     <div className="mb-4 rounded-xl border border-separator bg-background p-4" role="group" aria-label="Recortar fotografía">
       <p className="mb-1 text-sm font-semibold text-foreground">Recorta la foto</p>
-      <p className="mb-3 text-xs text-secondary">Arrastra para mover y usa el control para acercar. Deja la cara grande y centrada.</p>
+      <p className="mb-3 text-xs text-secondary">Arrastra para mover y usa el control para acercar. Acerca hasta que la cara llene bien el círculo; lo que ves aquí es exactamente lo que se guarda.</p>
       <div className="flex flex-col items-center gap-3">
         <div
           className="relative cursor-grab touch-none select-none overflow-hidden rounded-full bg-muted active:cursor-grabbing"
