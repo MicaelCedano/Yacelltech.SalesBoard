@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CROP_MAX_ZOOM,
   CROP_OUTPUT_SIZE,
@@ -21,14 +21,18 @@ interface PhotoCropperProps {
 }
 
 export function PhotoCropper({ file, busy = false, onCancel, onConfirm }: PhotoCropperProps) {
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
+  const [url, setUrl] = useState<string | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const drag = useRef<{ x: number; y: number; crop: CropState } | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [crop, setCrop] = useState<CropState | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
 
   const onLoad = (image: HTMLImageElement) => {
     const w = image.naturalWidth;
@@ -115,7 +119,7 @@ export function PhotoCropper({ file, busy = false, onCancel, onConfirm }: PhotoC
               imageRef.current = node;
               if (node?.complete && node.naturalWidth && !size) onLoad(node);
             }}
-            src={url}
+            src={url ?? undefined}
             alt="Foto a recortar"
             draggable={false}
             onLoad={(event) => onLoad(event.currentTarget)}
