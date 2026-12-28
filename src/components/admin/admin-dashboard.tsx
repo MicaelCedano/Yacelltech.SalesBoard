@@ -453,6 +453,8 @@ export function AdminDashboard({
     return rows.reduce((sum, r) => sum + (Number(r.units_sold) || 0) + (dailyMode === "add" ? Number(r.points_to_add) || 0 : 0), 0);
   }, [rows, dailyMode]);
 
+  const hiddenInactiveCount = rows.filter((r) => !r.is_active && !r.isManager).length;
+
   const monthlySellerGoal = snapshot.settings.default_monthly_seller_goal ?? 400;
   const draftAppliesToMonth = selectedDate >= monthSnapshot.dateFilter.startDate && selectedDate <= monthSnapshot.dateFilter.endDate;
   const storedDailyTotal = snapshot.manager.totalUnitsSold;
@@ -1255,6 +1257,9 @@ export function AdminDashboard({
                   </thead>
                   <tbody className="divide-y divide-separator text-sm">
                     {rows.map((row, index) => {
+                      // Los vendedores inactivos no se listan para poner puntos.
+                      // Siguen en `rows` para que sus puntos ya guardados cuenten en los totales.
+                      if (!row.is_active && !row.isManager) return null;
                       return (
                         <tr
                           key={row.seller_id}
@@ -1357,6 +1362,13 @@ export function AdminDashboard({
                     {liveManagerTotal} puntos
                   </strong>{" "}
                   · Acumulado del mes en TV: <strong className="text-foreground">{liveMonthlyTotal.toLocaleString("es-DO")} puntos</strong>
+                  {hiddenInactiveCount > 0 && (
+                    <span className="block mt-1">
+                      {hiddenInactiveCount === 1
+                        ? "1 vendedor inactivo no se muestra en esta lista."
+                        : `${hiddenInactiveCount} vendedores inactivos no se muestran en esta lista.`}
+                    </span>
+                  )}
                 </div>
 
 
