@@ -131,6 +131,7 @@ export function buildPointsReport(input: {
       id: seller.id,
       name: seller.full_name,
       active: seller.is_active,
+      isManager: Boolean(seller.is_manager),
       total: totals.get(seller.id) ?? 0,
       avatar_url: seller.avatar_url ?? null,
       bar_color: seller.bar_color ?? null,

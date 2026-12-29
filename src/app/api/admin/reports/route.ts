@@ -14,9 +14,18 @@ export async function GET(request: NextRequest) {
     const parsed = pointsReportRangeSchema.safeParse({ startDate: params.get("startDate"), endDate: params.get("endDate") });
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Rango inválido" }, { status: 400 });
     const format = params.get("format") ?? "json";
-    if (!["json", "xlsx"].includes(format)) return NextResponse.json({ error: "Formato no permitido" }, { status: 400 });
+    if (!["json", "xlsx", "pdf"].includes(format)) return NextResponse.json({ error: "Formato no permitido" }, { status: 400 });
     const report = await fetchPointsReport(parsed.data.startDate, parsed.data.endDate);
     if (format === "json") return NextResponse.json(report, { headers: { "Cache-Control": "private, no-store" } });
+    if (format === "pdf") {
+      const { createPointsClosurePdf } = await import("@/lib/points-closure-pdf");
+      const pdf = createPointsClosurePdf(report);
+      return new NextResponse(new Uint8Array(pdf), { headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="YacellTech-cierre-puntos-${report.startDate}-a-${report.endDate}.pdf"`,
+        "Cache-Control": "private, no-store",
+      } });
+    }
     const sellerId = params.get("sellerId");
     const { createPointsReportExcel } = await import("@/lib/points-report-excel");
     const buffer = await createPointsReportExcel(report, sellerId);

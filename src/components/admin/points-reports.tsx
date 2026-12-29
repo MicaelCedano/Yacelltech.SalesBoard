@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Clock,
   Download,
+  FileText,
   History,
   Pencil,
   RefreshCw,
@@ -140,9 +141,9 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
   const [dayOffStatuses, setDayOffStatuses] = useState<Record<string, boolean | null> | null>(null);
   const [dayOffDate, setDayOffDate] = useState(today);
   const [dayOffError, setDayOffError] = useState("");
-  const [busy, setBusy] = useState<"json" | "xlsx" | null>(null);
+  const [busy, setBusy] = useState<"json" | "xlsx" | "pdf" | null>(null);
   const [error, setError] = useState("");
-  const [exported, setExported] = useState(false);
+  const [exported, setExported] = useState<"xlsx" | "pdf" | false>(false);
 
   // Modo de visualización: por día (predeterminado), por vendedor o tabla completa
   const [viewMode, setViewMode] = useState<"by_day" | "by_seller" | "matrix">("by_day");
@@ -152,7 +153,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
 
   const generate = useCallback(
     async (
-      format: "json" | "xlsx",
+      format: "json" | "xlsx" | "pdf",
       customStart?: string,
       customEnd?: string,
       targetSellerId?: string
@@ -160,7 +161,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
       const rangeStart = customStart ?? startDate;
       const rangeEnd = customEnd ?? endDate;
       setError("");
-      if (format === "xlsx") setExported(false);
+      if (format !== "json") setExported(false);
       const parsed = pointsReportRangeSchema.safeParse({
         startDate: rangeStart,
         endDate: rangeEnd,
@@ -172,7 +173,9 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
       setBusy(format);
       try {
         const sellerFilter =
-          targetSellerId !== undefined
+          format === "pdf"
+            ? undefined
+            : targetSellerId !== undefined
             ? targetSellerId
             : selectedSellerId !== "all"
             ? selectedSellerId
@@ -208,6 +211,16 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
           } catch {
             // Ignorar error secundario al cargar tablero
           }
+        } else if (format === "pdf") {
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `YacellTech-cierre-puntos-${rangeStart}-a-${rangeEnd}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+          setExported("pdf");
         } else {
           const sellerObj =
             sellerFilter && sellerFilter !== "all"
@@ -225,7 +238,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
           link.click();
           link.remove();
           window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-          setExported(true);
+          setExported("xlsx");
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Error al consultar");
@@ -459,6 +472,22 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
               ? "Exportar Excel"
               : `Exportar Excel (${report?.sellers.find((s) => s.id === selectedSellerId)?.name ?? "Vendedor"})`}
           </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void generate("pdf")}
+            disabled={Boolean(busy)}
+            title="PDF para RRHH con los puntos de cada vendedor en el rango elegido y el total (sin firmas, premios ni devoluciones)"
+          >
+            {busy === "pdf" ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileText className="h-3.5 w-3.5" />
+            )}
+            PDF cierre de mes (RRHH)
+          </Button>
         </fieldset>
 
         {error && (
@@ -469,7 +498,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
         {exported && (
           <p role="status" className="text-xs text-emerald-600 font-medium flex items-center gap-1.5">
             <CheckCircle2 className="h-4 w-4" />
-            Excel descargado correctamente.
+            {exported === "pdf" ? "PDF de cierre descargado correctamente." : "Excel descargado correctamente."}
           </p>
         )}
       </div>
