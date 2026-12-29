@@ -26,6 +26,7 @@ export interface PointsReport {
     id: string;
     name: string;
     active: boolean;
+    isManager?: boolean;
     total: number;
     avatar_url?: string | null;
     bar_color?: string | null;
