@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
   CheckCircle2,
@@ -143,6 +143,8 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
   const [exported, setExported] = useState(false);
   // Inicio del ciclo actual (día del último cierre de mes). Un reporte que empieza ahí no cuenta los puntos cerrados ese día, que son del ciclo anterior.
   const [cycleStart, setCycleStart] = useState<string | null>(null);
+  // Copia síncrona para que la primera consulta (que corre antes de que React actualice el callback) también use el ciclo.
+  const cycleStartRef = useRef<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     fetch("/api/board?preset=thisMonth", { cache: "no-store" })
@@ -153,6 +155,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
         if (cancelled) return;
         // Sin cierre registrado, el ciclo empieza el 1 del mes.
         const cycle = start ?? getFirstDayOfMonth(today);
+        cycleStartRef.current = cycle;
         setCycleStart(cycle);
         setStartDate(cycle);
         void generate("json", cycle, today);
@@ -203,7 +206,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
         if (sellerFilter && sellerFilter !== "all") {
           params.set("sellerId", sellerFilter);
         }
-        if (cycleStart && rangeStart === cycleStart) params.set("cycle", "1");
+        if (cycleStartRef.current && rangeStart === cycleStartRef.current) params.set("cycle", "1");
 
         const response = await fetch(
           `/api/admin/reports?${params.toString()}`,
@@ -251,7 +254,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
         setBusy(null);
       }
     },
-    [startDate, endDate, selectedSellerId, report, today, cycleStart]
+    [startDate, endDate, selectedSellerId, report, today]
   );
 
   useEffect(() => {
