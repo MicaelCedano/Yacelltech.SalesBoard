@@ -17,12 +17,12 @@ async function readAll<T>(getPage: (from: number, to: number) => PromiseLike<{ d
   throw new Error("El reporte es demasiado grande. Selecciona un rango menor.");
 }
 
-export async function fetchPointsReport(startDate: string, endDate: string) {
+export async function fetchPointsReport(startDate: string, endDate: string, options: { fromCycleStart?: boolean } = {}) {
   pointsReportRangeSchema.parse({ startDate, endDate });
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
     const db = readDemoDatabase();
-    return buildPointsReport({ startDate, endDate, storeName: db.settings.store_name, sellers: db.sellers, sales: db.dailySales, logs: db.auditLogs });
+    return buildPointsReport({ startDate, endDate, storeName: db.settings.store_name, sellers: db.sellers, sales: db.dailySales, logs: db.auditLogs, fromCycleStart: options.fromCycleStart });
   }
   const [settings, sellers, sales, logs] = await Promise.all([
     supabase.from("app_settings").select("store_name").eq("id", 1).single(),
@@ -31,5 +31,5 @@ export async function fetchPointsReport(startDate: string, endDate: string) {
     readAll<AuditLogEntry>((from, to) => supabase.from("audit_logs").select("*").in("action_type", ["BATCH_DAILY_SALES_UPDATE", "MONTH_CLOSED", "POINTS_RETURN"]).gte("sale_date", startDate).lte("sale_date", endDate).order("created_at").order("id").range(from, to)),
   ]);
   if (settings.error) throw new Error(settings.error.message);
-  return buildPointsReport({ startDate, endDate, storeName: settings.data.store_name, sellers, sales, logs });
+  return buildPointsReport({ startDate, endDate, storeName: settings.data.store_name, sellers, sales, logs, fromCycleStart: options.fromCycleStart });
 }

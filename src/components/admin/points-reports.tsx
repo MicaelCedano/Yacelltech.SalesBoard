@@ -143,6 +143,16 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
   const [busy, setBusy] = useState<"json" | "xlsx" | "pdf" | null>(null);
   const [error, setError] = useState("");
   const [exported, setExported] = useState(false);
+  // Inicio del ciclo actual (día del último cierre de mes). Un reporte que empieza ahí no cuenta los puntos cerrados ese día, que son del ciclo anterior.
+  const [cycleStart, setCycleStart] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/board?preset=thisMonth", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: SalesBoardSnapshot | null) => { if (!cancelled && data?.dateFilter?.startDate) setCycleStart(data.dateFilter.startDate); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   // Modo de visualización: por día (predeterminado), por vendedor o tabla completa
   const [viewMode, setViewMode] = useState<"by_day" | "by_seller" | "matrix">("by_day");
@@ -186,6 +196,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
         if (sellerFilter && sellerFilter !== "all") {
           params.set("sellerId", sellerFilter);
         }
+        if (cycleStart && rangeStart === cycleStart) params.set("cycle", "1");
 
         const response = await fetch(
           `/api/admin/reports?${params.toString()}`,
@@ -233,7 +244,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
         setBusy(null);
       }
     },
-    [startDate, endDate, selectedSellerId, report, today]
+    [startDate, endDate, selectedSellerId, report, today, cycleStart]
   );
 
   useEffect(() => {
@@ -355,6 +366,17 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
             onClick={() => applyQuickRange(addDaysToDateString(today, -6), today)}
           >
             Últimos 7 días
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            variant={cycleStart && startDate === cycleStart && endDate === today ? "default" : "outline"}
+            disabled={Boolean(busy) || !cycleStart}
+            title="Del último cierre de mes hasta hoy (el ciclo actual)"
+            onClick={() => cycleStart && applyQuickRange(cycleStart, today)}
+          >
+            Desde el último cierre
           </Button>
 
           <Button
