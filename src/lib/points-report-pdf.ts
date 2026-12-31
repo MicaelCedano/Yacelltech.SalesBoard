@@ -4,7 +4,6 @@ import type { PointsReport } from "@/types/points-report";
 const PAGE: [number, number] = [842, 595]; // A4 horizontal
 const MARGIN = 36;
 const ROW_H = 18;
-const COLS_PER_CHUNK = 7;
 const INK = rgb(0.1, 0.1, 0.12);
 const MUTED = rgb(0.4, 0.4, 0.45);
 const LINE = rgb(0.85, 0.85, 0.88);
@@ -19,9 +18,7 @@ function formatDate(date: string) {
   return `${d}/${m}/${y}`;
 }
 
-const kindLabel = (kind: string | undefined) => (kind === "monthly" ? "Solo mensual" : kind === "intern" ? "Pasante" : "Vendedor");
-
-/** PDF del reporte de puntos: resumen por vendedor (con "Otros vendedores" aparte) y detalle día a día. */
+/** PDF del reporte de puntos: solo el resumen por vendedor, con "Otros vendedores" aparte y sus subtotales. */
 export async function createPointsReportPdf(report: PointsReport): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -64,21 +61,18 @@ export async function createPointsReportPdf(report: PointsReport): Promise<Uint8
   const others = report.sellers.filter((s) => (s.kind ?? "regular") !== "regular");
   const sum = (list: typeof report.sellers) => list.reduce((acc, s) => acc + s.total, 0);
   const totalX = MARGIN + width;
-  const typeX = MARGIN + 330;
 
   const summaryHead = (title: string) => {
     ensure(ROW_H * 2);
     page.drawRectangle({ x: MARGIN, y: y - 5, width, height: ROW_H, color: HEAD_BG });
     text(title, MARGIN + 6, 10, bold);
-    text("Tipo", typeX, 10, bold);
     textRight("Puntos", totalX - 6, 10, bold);
     y -= ROW_H;
   };
   const summaryRow = (s: (typeof report.sellers)[number]) => {
     ensure(ROW_H);
     const base = s.name.replace(/ \((Pasante|Mensual)\)$/, "");
-    text(base + (s.active ? "" : " (inactivo)"), MARGIN + 6, 10, font, INK, 300);
-    text(kindLabel(s.kind), typeX, 10, font, MUTED);
+    text(base + (s.active ? "" : " (inactivo)"), MARGIN + 6, 10, font, INK, 500);
     textRight(fmt(s.total), totalX - 6, 10);
     hline(y - 5);
     y -= ROW_H;
@@ -98,65 +92,6 @@ export async function createPointsReportPdf(report: PointsReport): Promise<Uint8
     others.forEach(summaryRow);
     subtotalRow("Subtotal otros vendedores", sum(others));
   }
-  ensure(ROW_H + 8);
-  page.drawRectangle({ x: MARGIN, y: y - 5, width, height: ROW_H + 2, color: HEAD_BG });
-  text("TOTAL GENERAL", MARGIN + 6, 11, bold);
-  textRight(fmt(report.total), totalX - 6, 11, bold);
-  y -= ROW_H + 14;
-
-  // Cierres de mes del período
-  if (report.closures && report.closures.length > 0) {
-    ensure(ROW_H * 2);
-    text("Cierres de mes en el período", MARGIN, 11, bold);
-    y -= ROW_H;
-    for (const closure of report.closures) {
-      ensure(ROW_H);
-      text(`${formatDate(closure.closedDate)} · ciclo ${formatDate(closure.periodStart)} a ${formatDate(closure.periodEnd)}`, MARGIN + 6, 9, font, INK, 520);
-      textRight(`${fmt(closure.totalPoints)} pts`, totalX - 6, 9);
-      y -= ROW_H - 4;
-    }
-  }
-
-  // Detalle día a día, por bloques de columnas
-  const activeDays = report.days.filter((day) => day.total > 0);
-  const chunks: (typeof report.sellers)[] = [];
-  for (let i = 0; i < report.sellers.length; i += COLS_PER_CHUNK) chunks.push(report.sellers.slice(i, i + COLS_PER_CHUNK));
-
-  chunks.forEach((chunk, index) => {
-    newPage();
-    text(`Detalle día a día${chunks.length > 1 ? ` (parte ${index + 1} de ${chunks.length})` : ""}`, MARGIN, 13, bold);
-    y -= 15;
-    text("Solo se muestran los días con puntos.", MARGIN, 8, font, MUTED);
-    y -= 20;
-
-    const dateW = 70;
-    const totalW = 70;
-    const colW = (width - dateW - totalW) / COLS_PER_CHUNK;
-    const header = () => {
-      page.drawRectangle({ x: MARGIN, y: y - 5, width, height: ROW_H, color: HEAD_BG });
-      text("Fecha", MARGIN + 4, 8, bold);
-      chunk.forEach((s, i) => text(s.name, MARGIN + dateW + i * colW + 2, 7, bold, INK, colW - 6));
-      textRight("Total día", MARGIN + width - 4, 8, bold);
-      y -= ROW_H;
-    };
-    header();
-    for (const day of activeDays) {
-      if (y - ROW_H < MARGIN + 14) { newPage(); header(); }
-      text(formatDate(day.date), MARGIN + 4, 9);
-      chunk.forEach((s, i) => textRight(fmt(day.points[s.id]), MARGIN + dateW + (i + 1) * colW - 6, 9));
-      textRight(fmt(day.total), MARGIN + width - 4, 9, bold);
-      hline(y - 5);
-      y -= ROW_H;
-    }
-    if (activeDays.length === 0) text("No hay puntos en este período.", MARGIN + 4, 9, font, MUTED);
-    else {
-      if (y - ROW_H < MARGIN + 14) { newPage(); header(); }
-      text("Total", MARGIN + 4, 9, bold);
-      chunk.forEach((s, i) => textRight(fmt(s.total), MARGIN + dateW + (i + 1) * colW - 6, 9, bold));
-      textRight(fmt(report.total), MARGIN + width - 4, 9, bold);
-    }
-  });
-
   // Pie con número de página
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
