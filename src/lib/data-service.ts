@@ -1213,6 +1213,29 @@ export async function fetchAuditLogs(limit = 40): Promise<AuditLogEntry[]> {
 }
 
 /**
+ * Fecha (ISO) del último cierre de mes o reinicio de ciclo, o null si nunca hubo.
+ */
+export async function fetchLastResetAt(): Promise<string | null> {
+  const types = ["MONTH_CLOSED", "RESET_CYCLE"];
+  const supabase = await getSupabaseServerClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("audit_logs")
+      .select("created_at")
+      .in("action_type", types)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (error) {
+      throw new Error(`No se pudo consultar el último reinicio: ${error.message}`);
+    }
+    return (data?.[0]?.created_at as string | undefined) ?? null;
+  }
+  const demoDb = readDemoDatabase();
+  const hit = demoDb.auditLogs.find((l) => types.includes(l.action_type));
+  return hit?.created_at ?? null;
+}
+
+/**
  * Inicializa explícita y seguramente los datos de demostración (5 vendedores con cantidades y metas).
  * Verifica que no existan vendedores reales de producción (`is_demo = false`) antes de proceder.
  */
