@@ -79,4 +79,11 @@ describe("Reporte desde el último cierre", () => {
     expect(buildPointsReport({ ...base, fromCycleStart: true }).movements.map((m) => m.points)).toEqual([3]);
     expect(buildPointsReport(base).movements.map((m) => m.points)).toEqual([7, 3]);
   });
+  it("la fila del manager usa el nombre configurado de la tienda", () => {
+    const { db } = setup();
+    const manager = db.sellers.find((s) => s.is_manager)!;
+    const base = { startDate: "2026-10-27", endDate: "2026-10-27", storeName: "T", sellers: [manager], sales: [], logs: [] };
+    expect(buildPointsReport({ ...base, managerName: "Daury" }).sellers[0]?.name).toBe("Daury");
+    expect(buildPointsReport(base).sellers[0]?.name).toBe(manager.full_name);
+  });
 });
