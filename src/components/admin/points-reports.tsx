@@ -128,10 +128,8 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
   const [today] = useState(getSantoDomingoToday);
   const yesterday = useMemo(() => addDaysToDateString(today, -1), [today]);
 
-  // Si hoy es a partir del 30 de octubre de 2026, iniciamos por defecto desde esa fecha
-  const initialStartDate = useMemo(() => {
-    return today >= "2026-10-29" ? "2026-10-29" : getFirstDayOfMonth(today);
-  }, [today]);
+  // Por defecto se abre en el ciclo actual (desde el último cierre); mientras se consulta, el 1 del mes.
+  const initialStartDate = useMemo(() => getFirstDayOfMonth(today), [today]);
 
   const [startDate, setStartDate] = useState(initialStartDate);
   const [endDate, setEndDate] = useState(today);
@@ -149,9 +147,18 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
     let cancelled = false;
     fetch("/api/board?preset=thisMonth", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: SalesBoardSnapshot | null) => { if (!cancelled && data?.dateFilter?.startDate) setCycleStart(data.dateFilter.startDate); })
-      .catch(() => undefined);
+      .then((data: SalesBoardSnapshot | null) => data?.dateFilter?.startDate ?? null)
+      .catch(() => null)
+      .then((start) => {
+        if (cancelled) return;
+        // Sin cierre registrado, el ciclo empieza el 1 del mes.
+        const cycle = start ?? getFirstDayOfMonth(today);
+        setCycleStart(cycle);
+        setStartDate(cycle);
+        void generate("json", cycle, today);
+      });
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Modo de visualización: por día (predeterminado), por vendedor o tabla completa
@@ -248,11 +255,6 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
   );
 
   useEffect(() => {
-    void generate("json", startDate, endDate);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
     if (!report || dayOffDate < report.startDate || dayOffDate > report.endDate || dayOffDate > today) return;
     const controller = new AbortController();
     setDayOffStatuses(null);
@@ -313,11 +315,12 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
           <Button
             type="button"
             size="sm"
-            variant={startDate === "2026-10-29" && endDate === today ? "default" : "outline"}
-            disabled={Boolean(busy)}
-            onClick={() => applyQuickRange("2026-10-29", today)}
+            variant={cycleStart && startDate === cycleStart && endDate === today ? "default" : "outline"}
+            disabled={Boolean(busy) || !cycleStart}
+            title="Del último cierre de mes hasta hoy (el ciclo actual)"
+            onClick={() => cycleStart && applyQuickRange(cycleStart, today)}
           >
-            📌 Desde 29 oct (Oficial)
+            📌 Desde el último cierre
           </Button>
 
           <Button
@@ -366,17 +369,6 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
             onClick={() => applyQuickRange(addDaysToDateString(today, -6), today)}
           >
             Últimos 7 días
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            variant={cycleStart && startDate === cycleStart && endDate === today ? "default" : "outline"}
-            disabled={Boolean(busy) || !cycleStart}
-            title="Del último cierre de mes hasta hoy (el ciclo actual)"
-            onClick={() => cycleStart && applyQuickRange(cycleStart, today)}
-          >
-            Desde el último cierre
           </Button>
 
           <Button
