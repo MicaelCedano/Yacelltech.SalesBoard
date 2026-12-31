@@ -153,14 +153,14 @@ export async function createPointsReportPdf(report: PointsReport): Promise<Uint8
       if (y - ROW_H < MARGIN + 14) { newPage(); header(); }
       text("Total", MARGIN + 4, 9, bold);
       chunk.forEach((s, i) => textRight(fmt(s.total), MARGIN + dateW + (i + 1) * colW - 6, 9, bold));
-      textRight(fmt(sum(chunk)), MARGIN + width - 4, 9, bold);
+      textRight(fmt(report.total), MARGIN + width - 4, 9, bold);
     }
   });
 
   // Pie con número de página
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
-    p.drawText(`${report.storeName} · Página ${i + 1} de ${pages.length}`, { x: MARGIN, y: 18, size: 8, font, color: MUTED });
+    p.drawText(safe(`${report.storeName} · Página ${i + 1} de ${pages.length}`, font), { x: MARGIN, y: 18, size: 8, font, color: MUTED });
   });
   return pdf.save();
 }

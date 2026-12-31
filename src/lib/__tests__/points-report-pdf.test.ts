@@ -9,7 +9,7 @@ describe("PDF del reporte", () => {
       kind: (i === 8 ? "intern" : "regular") as "intern" | "regular",
     }));
     const days = ["2026-12-01", "2026-12-02"].map((date) => ({ date, points: Object.fromEntries(sellers.map((s) => [s.id, 5])), total: 45 }));
-    const report: PointsReport = { startDate: "2026-12-01", endDate: "2026-12-02", storeName: "YACELLTECH", generatedAt: new Date().toISOString(), total: 90, sellers, days, movements: [] };
+    const report: PointsReport = { startDate: "2026-12-01", endDate: "2026-12-02", storeName: "YACELLTECH 😀", generatedAt: new Date().toISOString(), total: 90, sellers, days, movements: [] };
     const bytes = await createPointsReportPdf(report);
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
     expect(bytes.length).toBeGreaterThan(1500);
