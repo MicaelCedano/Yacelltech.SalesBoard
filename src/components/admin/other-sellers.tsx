@@ -11,6 +11,7 @@ import type { Seller, SellerKind } from "@/types/salesboard";
 interface OtherRow {
   seller: Seller;
   dayPoints: number;
+  dayVersion: number;
   monthPoints: number;
 }
 
@@ -97,7 +98,7 @@ export function OtherSellers() {
 
   const save = async () => {
     if (saving || activeRows.length === 0) return;
-    const entries = activeRows.map((row) => ({ seller_id: row.seller.id, units_sold: Number(drafts[row.seller.id] ?? row.dayPoints) }));
+    const entries = activeRows.map((row) => ({ seller_id: row.seller.id, units_sold: Number(drafts[row.seller.id] ?? row.dayPoints), expected_version: row.dayVersion }));
     if (!entries.every((entry) => Number.isInteger(entry.units_sold) && entry.units_sold >= 0 && entry.units_sold <= 100000)) {
       setMessage({ type: "error", text: "Introduce puntos enteros entre 0 y 100000." });
       return;

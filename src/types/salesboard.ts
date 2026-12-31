@@ -151,7 +151,7 @@ export interface SalesBoardSnapshot {
   rankedSellers: RankedSellerStat[];
   allSellersAdminTable: RankedSellerStat[];
   /** "Otros vendedores" (mensuales y pasantes): fuera del tablero y de los totales; solo para el reporte. Solo uso admin. */
-  otherSellers?: { seller: Seller; unitsSold: number }[];
+  otherSellers?: { seller: Seller; unitsSold: number; recordVersion: number }[];
   lastUpdatedIso: string;
   dataSource: "supabase" | "demo-local";
   movements?: {
