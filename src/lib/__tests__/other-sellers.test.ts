@@ -36,3 +36,29 @@ describe("Otros vendedores (mensuales y pasantes)", () => {
     expect(report.total).toBe(35);
   });
 });
+
+describe("Reporte desde el último cierre", () => {
+  it("no cuenta en el ciclo nuevo los puntos cerrados el día del cierre y cuadra con el total guardado", () => {
+    const { regular, sellers } = setup();
+    const mk = (date: string, units: number): DailySaleRecord => ({
+      id: crypto.randomUUID(), seller_id: regular.id, sale_date: date, units_sold: units,
+      individual_goal_snapshot: 0, version: 1, created_at: `${date}T12:00:00Z`, updated_at: `${date}T12:00:00Z`,
+    });
+    // Ciclo anterior: 10 el día 1 y 7 el día 5 (cerrado ese día, queda en 0). Ciclo nuevo: 3 el mismo día 5 y 4 el día 6.
+    const sales = [mk("2026-12-01", 10), mk("2026-12-05", 3), mk("2026-12-06", 4)];
+    const close = {
+      id: crypto.randomUUID(), actor_id: null, actor_email: "a@b.c", action_type: "MONTH_CLOSED" as const, entity_type: "daily_sales" as const,
+      entity_id: "2026-12-05", sale_date: "2026-12-05", created_at: "2026-12-05T20:00:00Z",
+      previous_values: { period_start: "2026-12-01", period_end: "2026-12-05", total_points: 17, sellers: [{ seller_id: regular.id, month_points: 17, day_points_closed: 7 }] },
+      new_values: null,
+    };
+    const base = { storeName: "T", sellers: [regular, ...sellers.slice(1)], sales, logs: [close] };
+    // Justo después de cerrar (el día 5 quedó en 0 y aún no hay puntos nuevos), el ciclo anterior cuadra con el total guardado (17).
+    const justClosed = [mk("2026-12-01", 10), mk("2026-12-05", 0)];
+    expect(buildPointsReport({ ...base, sales: justClosed, startDate: "2026-12-01", endDate: "2026-12-05" }).total).toBe(17);
+    // Ciclo nuevo: empieza el día del cierre, y esos 7 no cuentan (solo 3 + 4).
+    const cycle = buildPointsReport({ ...base, startDate: "2026-12-05", endDate: "2026-12-06", fromCycleStart: true });
+    expect(cycle.total).toBe(7);
+    expect(cycle.closures).toEqual([]);
+  });
+});

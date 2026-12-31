@@ -6,6 +6,8 @@ import type { MonthClosureSummary, PointsReport } from "@/types/points-report";
 export function buildPointsReport(input: {
   startDate: string; endDate: string; storeName: string;
   sellers: Seller[]; sales: DailySaleRecord[]; logs: AuditLogEntry[];
+  /** Reporte "desde el último cierre": los puntos cerrados el día de inicio pertenecen al ciclo anterior y no se cuentan. */
+  fromCycleStart?: boolean;
 }): PointsReport {
   const { startDate, endDate } = pointsReportRangeSchema.parse(input);
   const dates = enumerateDatesBetween(startDate, endDate);
@@ -29,6 +31,7 @@ export function buildPointsReport(input: {
   const closures: MonthClosureSummary[] = [];
   for (const log of input.logs) {
     if (!log.sale_date || log.sale_date < startDate || log.sale_date > endDate || log.action_type !== "MONTH_CLOSED") continue;
+    if (input.fromCycleStart && log.sale_date === startDate) continue;
     const rawSellers = Array.isArray(log.previous_values?.sellers) ? log.previous_values.sellers : [];
     const closureSellers: MonthClosureSummary["sellers"] = [];
     let closureSum = 0;

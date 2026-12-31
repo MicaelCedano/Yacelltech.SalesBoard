@@ -551,7 +551,34 @@ export function AdminDashboard({
   const handleCloseMonthAndResetBoard = async () => {
     if (isClosingMonth || isSavingDaily) return;
     setIsClosingMonth(true);
+    let pdfDownloaded = false;
     try {
+      // Antes de reiniciar, se baja el PDF del ciclo que se va a cerrar (desde el último cierre hasta hoy).
+      try {
+        const cycleRes = await fetch("/api/board?preset=thisMonth", { cache: "no-store" });
+        const cycleData = cycleRes.ok ? ((await cycleRes.json()) as SalesBoardSnapshot) : null;
+        const cycleStart = cycleData?.dateFilter.startDate;
+        if (cycleStart) {
+          const pdfRes = await fetch(
+            `/api/admin/reports?startDate=${cycleStart}&endDate=${todaySantoDomingo}&format=pdf&cycle=1`,
+            { cache: "no-store" }
+          );
+          if (pdfRes.ok) {
+            const url = URL.createObjectURL(await pdfRes.blob());
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `YacellTech-cierre-${cycleStart}-a-${todaySantoDomingo}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+            pdfDownloaded = true;
+          }
+        }
+      } catch {
+        // Si el PDF falla no se bloquea el cierre; se puede sacar después desde Historial.
+      }
+
       const res = await fetch("/api/admin/sales", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -584,7 +611,7 @@ export function AdminDashboard({
 
       showNotification(
         "success",
-        `Mes cerrado (${Number(data.closedTotal ?? 0).toLocaleString("es-DO")} puntos guardados en el historial). La pantalla se reinició a 0 para empezar a sumar el nuevo mes.`
+        `Mes cerrado (${Number(data.closedTotal ?? 0).toLocaleString("es-DO")} puntos guardados en el historial). La pantalla se reinició a 0 para empezar a sumar el nuevo mes.${pdfDownloaded ? " Se descargó el PDF del ciclo cerrado." : " No se pudo descargar el PDF; sácalo desde Historial con «Desde el último cierre»."}`
       );
     } catch (err) {
       showNotification(

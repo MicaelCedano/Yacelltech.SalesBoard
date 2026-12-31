@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Rango inválido" }, { status: 400 });
     const format = params.get("format") ?? "json";
     if (!["json", "xlsx", "pdf"].includes(format)) return NextResponse.json({ error: "Formato no permitido" }, { status: 400 });
-    const report = await fetchPointsReport(parsed.data.startDate, parsed.data.endDate);
+    const report = await fetchPointsReport(parsed.data.startDate, parsed.data.endDate, { fromCycleStart: params.get("cycle") === "1" });
     if (format === "json") return NextResponse.json(report, { headers: { "Cache-Control": "private, no-store" } });
     if (format === "pdf") {
       const { createPointsReportPdf } = await import("@/lib/points-report-pdf");
