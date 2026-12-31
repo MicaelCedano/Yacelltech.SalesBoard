@@ -57,8 +57,10 @@ export async function createPointsReportPdf(report: PointsReport): Promise<Uint8
   y -= 26;
 
   // Resumen por vendedor
-  const regular = report.sellers.filter((s) => (s.kind ?? "regular") === "regular");
-  const others = report.sellers.filter((s) => (s.kind ?? "regular") !== "regular");
+  // Los inactivos sin puntos en el período no salen en el PDF.
+  const listed = report.sellers.filter((s) => s.active || s.total !== 0);
+  const regular = listed.filter((s) => (s.kind ?? "regular") === "regular");
+  const others = listed.filter((s) => (s.kind ?? "regular") !== "regular");
   const sum = (list: typeof report.sellers) => list.reduce((acc, s) => acc + s.total, 0);
   const totalX = MARGIN + width;
 
