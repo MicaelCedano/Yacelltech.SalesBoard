@@ -17,13 +17,13 @@ function setup() {
 }
 
 describe("Otros vendedores (mensuales y pasantes)", () => {
-  it("no suman al tablero ni al Manager, pero quedan aparte para el reporte", () => {
+  it("no salen en el tablero, pero sí suman a la meta del Manager", () => {
     const { db, regular, other, sellers, sales } = setup();
     const snapshot = buildSalesBoardSnapshot({
       settings: db.settings, sellers, dailySales: sales, dailyGoals: [],
       dateFilter: { preset: "custom", startDate: "2026-10-27", endDate: "2026-10-27", label: "x" }, dataSource: "demo-local",
     });
-    expect(snapshot.manager.totalUnitsSold).toBe(10);
+    expect(snapshot.manager.totalUnitsSold).toBe(35);
     expect(snapshot.rankedSellers.map((r) => r.seller.id)).toEqual([regular.id]);
     expect(snapshot.allSellersAdminTable.map((r) => r.seller.id)).toEqual([regular.id]);
     expect(snapshot.otherSellers).toEqual([{ seller: other, unitsSold: 25, recordVersion: 1 }]);

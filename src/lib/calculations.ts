@@ -264,6 +264,9 @@ export function buildSalesBoardSnapshot(params: {
     }
   }
 
+  // Los "otros vendedores" no salen en la TV, pero sus puntos sí suman a la meta del Manager.
+  for (const units of otherTotals.values()) managerTotalUnits += units;
+
   const managerSeller = sellers.find((seller) => seller.is_manager);
   const managerAggregate = managerSeller && salesBySeller.get(managerSeller.id);
   const teamSellers = sellers.filter((seller) => !seller.is_manager);

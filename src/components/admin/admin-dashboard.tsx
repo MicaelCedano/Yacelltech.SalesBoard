@@ -472,7 +472,8 @@ export function AdminDashboard({
 
   const monthlySellerGoal = snapshot.settings.default_monthly_seller_goal ?? 400;
   const draftAppliesToMonth = selectedDate >= monthSnapshot.dateFilter.startDate && selectedDate <= monthSnapshot.dateFilter.endDate;
-  const storedDailyTotal = snapshot.manager.totalUnitsSold;
+  // El total del Manager incluye a los "otros vendedores", que no están en la tabla diaria.
+  const storedDailyTotal = snapshot.manager.totalUnitsSold - (snapshot.otherSellers ?? []).reduce((sum, item) => sum + item.unitsSold, 0);
   const liveMonthlyTotal = monthSnapshot.manager.totalUnitsSold + (draftAppliesToMonth ? liveManagerTotal - storedDailyTotal : 0);
 
   const monthUnitsBySeller = useMemo(() => {

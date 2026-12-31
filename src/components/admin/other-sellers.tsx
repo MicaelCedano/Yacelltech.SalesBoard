@@ -127,7 +127,7 @@ export function OtherSellers() {
         <h1 className="font-display text-xl font-semibold">Otros vendedores</h1>
         <p className="text-sm text-secondary">
           Vendedores que solo vienen mensual y pasantes. Aquí registras sus puntos para cuadrar cuentas: <strong className="text-foreground">no salen en la pantalla (TV)</strong>,
-          no cuentan en la meta del Manager y <strong className="text-foreground">sí aparecen en el reporte</strong> (al final, con su tipo).
+          <strong className="text-foreground">sí suman a la meta del Manager</strong> y aparecen en el reporte (al final, con su tipo).
         </p>
       </div>
 
