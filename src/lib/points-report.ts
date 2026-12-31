@@ -10,7 +10,11 @@ export function buildPointsReport(input: {
   const { startDate, endDate } = pointsReportRangeSchema.parse(input);
   const dates = enumerateDatesBetween(startDate, endDate);
   if (dates.length * input.sellers.length > 250000) throw new Error("Reduce el rango para generar el reporte completo.");
-  const sellers = [...input.sellers].sort((a, b) => a.display_order - b.display_order || a.full_name.localeCompare(b.full_name, "es"));
+  // Los "otros vendedores" (mensuales y pasantes) van al final del reporte, con su tipo junto al nombre.
+  const kindRank = (seller: Seller) => ((seller.seller_kind ?? "regular") === "regular" ? 0 : 1);
+  const sellers = [...input.sellers].sort((a, b) => kindRank(a) - kindRank(b) || a.display_order - b.display_order || a.full_name.localeCompare(b.full_name, "es"));
+  const reportName = (seller: Seller) =>
+    seller.seller_kind === "monthly" ? `${seller.full_name} (Mensual)` : seller.seller_kind === "intern" ? `${seller.full_name} (Pasante)` : seller.full_name;
   const sellerById = new Map(sellers.map((seller) => [seller.id, seller]));
   const sales = new Map<string, DailySaleRecord>();
   for (const sale of input.sales) {
@@ -117,7 +121,9 @@ export function buildPointsReport(input: {
       const previous = before.get(next.id);
       if (previous === undefined || previous === next.units) continue;
       movements.push({ date: log.sale_date, sellerId: next.id,
-        sellerName: next.name || sellerById.get(next.id)?.full_name || next.id,
+        sellerName: sellerById.get(next.id) && kindRank(sellerById.get(next.id)!) === 1
+          ? reportName(sellerById.get(next.id)!)
+          : next.name || sellerById.get(next.id)?.full_name || next.id,
         type: isReturn ? `Devolución${invoiceLabel}` : request?.mode === "add" ? "Suma" : request?.mode === "set" ? "Corrección" : "Actualización anterior",
         points: next.units - previous, previous, total: next.units,
         appliedAt: log.created_at, appliedBy: log.actor_email,
@@ -129,7 +135,8 @@ export function buildPointsReport(input: {
   return { startDate, endDate, storeName: input.storeName, generatedAt: new Date().toISOString(),
     sellers: sellers.map((seller) => ({
       id: seller.id,
-      name: seller.full_name,
+      name: reportName(seller),
+      kind: seller.seller_kind ?? "regular",
       active: seller.is_active,
       total: totals.get(seller.id) ?? 0,
       avatar_url: seller.avatar_url ?? null,

@@ -500,9 +500,17 @@ export async function closeCurrentMonthAndResetBoard(
     const { seller, unitsSold } = beforeDaySnap.managerContribution;
     dayPointsBySeller.set(seller.id, unitsSold);
   }
+  for (const item of beforeDaySnap.otherSellers ?? []) {
+    dayPointsBySeller.set(item.seller.id, item.unitsSold);
+  }
   const monthlyParticipants = beforeMonthSnap.allSellersAdminTable;
   const manager = beforeMonthSnap.managerContribution;
-  const monthlyTotals = manager ? [manager, ...monthlyParticipants] : monthlyParticipants;
+  // Los "otros vendedores" no suman al total del tablero, pero se guardan en el cierre para no perder sus puntos del reporte.
+  const monthlyTotals = [
+    ...(manager ? [manager] : []),
+    ...monthlyParticipants,
+    ...(beforeMonthSnap.otherSellers ?? []),
+  ];
 
   const previousValues = {
     period_start: beforeMonthSnap.dateFilter.startDate,
@@ -838,6 +846,7 @@ export async function createSellerRecord(
 ): Promise<Seller> {
   const nowIso = new Date().toISOString();
   const supabase = await getSupabaseServerClient();
+  const isOtherKind = input.seller_kind === "monthly" || input.seller_kind === "intern";
 
   if (supabase) {
     const { data, error } = await supabase
@@ -849,7 +858,9 @@ export async function createSellerRecord(
         bar_color: input.bar_color,
         individual_goal: 0,
         is_active: input.is_active,
-        show_on_board: input.show_on_board,
+        show_on_board: isOtherKind ? false : input.show_on_board,
+        // Solo se envía para mensuales/pasantes: así crear vendedores normales no depende de la migración.
+        ...(isOtherKind ? { seller_kind: input.seller_kind } : {}),
         display_order: input.display_order,
         is_demo: false,
       })
@@ -882,7 +893,8 @@ export async function createSellerRecord(
     bar_color: input.bar_color,
     individual_goal: 0,
     is_active: input.is_active,
-    show_on_board: input.show_on_board,
+    show_on_board: isOtherKind ? false : input.show_on_board,
+    ...(isOtherKind ? { seller_kind: input.seller_kind } : {}),
     display_order:
       input.display_order > 0 ? input.display_order : demoDb.sellers.length + 1,
     is_demo: true,
@@ -944,6 +956,10 @@ export async function updateSellerRecord(
     if (input.is_active !== undefined) updatePayload.is_active = input.is_active;
     if (input.show_on_board !== undefined)
       updatePayload.show_on_board = input.show_on_board;
+    if (input.seller_kind !== undefined) {
+      updatePayload.seller_kind = input.seller_kind;
+      if (input.seller_kind !== "regular") updatePayload.show_on_board = false;
+    }
     if (input.display_order !== undefined)
       updatePayload.display_order = input.display_order;
 
@@ -989,7 +1005,11 @@ export async function updateSellerRecord(
       input.avatar_display !== undefined ? input.avatar_display : previous.avatar_display,
     bar_color: input.bar_color ?? previous.bar_color,
     is_active: input.is_active ?? previous.is_active,
-    show_on_board: input.show_on_board ?? previous.show_on_board,
+    show_on_board:
+      input.seller_kind && input.seller_kind !== "regular"
+        ? false
+        : input.show_on_board ?? previous.show_on_board,
+    seller_kind: input.seller_kind ?? previous.seller_kind,
     display_order: input.display_order ?? previous.display_order,
     updated_at: nowIso,
   };
