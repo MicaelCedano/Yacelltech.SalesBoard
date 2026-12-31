@@ -28,10 +28,15 @@ export function buildPointsReport(input: {
 
   // Reconcile points closed on the same day by a month closure (MONTH_CLOSED) so resetting the board to 0 never hides that day's history.
   const closedDayPoints = new Map<string, number>();
+  // Con fromCycleStart, lo registrado el día de inicio antes del cierre que abrió el ciclo es del ciclo anterior.
+  let cycleCutoff: string | null = null;
   const closures: MonthClosureSummary[] = [];
   for (const log of input.logs) {
     if (!log.sale_date || log.sale_date < startDate || log.sale_date > endDate || log.action_type !== "MONTH_CLOSED") continue;
-    if (input.fromCycleStart && log.sale_date === startDate) continue;
+    if (input.fromCycleStart && log.sale_date === startDate) {
+      if (!cycleCutoff || log.created_at > cycleCutoff) cycleCutoff = log.created_at;
+      continue;
+    }
     const rawSellers = Array.isArray(log.previous_values?.sellers) ? log.previous_values.sellers : [];
     const closureSellers: MonthClosureSummary["sellers"] = [];
     let closureSum = 0;
@@ -97,6 +102,7 @@ export function buildPointsReport(input: {
   const movements: PointsReport["movements"] = [];
   for (const log of input.logs) {
     if (!log.sale_date || log.sale_date < startDate || log.sale_date > endDate || (log.action_type !== "BATCH_DAILY_SALES_UPDATE" && log.action_type !== "POINTS_RETURN")) continue;
+    if (cycleCutoff && log.sale_date === startDate && log.created_at <= cycleCutoff) continue;
     const normalize = (values: Record<string, unknown> | null) => {
       const raw = values?.sellers ?? values?.changes;
       if (!Array.isArray(raw)) return [];

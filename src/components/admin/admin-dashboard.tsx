@@ -576,7 +576,11 @@ export function AdminDashboard({
           }
         }
       } catch {
-        // Si el PDF falla no se bloquea el cierre; se puede sacar después desde Historial.
+        // Se maneja abajo: sin PDF no se cierra el mes.
+      }
+      if (!pdfDownloaded) {
+        // Una vez cerrado, "Desde el último cierre" ya muestra solo el ciclo nuevo; por eso no se cierra sin tener el PDF.
+        throw new Error("No se pudo generar el PDF del mes, así que el mes NO se cerró. Inténtalo de nuevo en un momento.");
       }
 
       const res = await fetch("/api/admin/sales", {
@@ -611,7 +615,7 @@ export function AdminDashboard({
 
       showNotification(
         "success",
-        `Mes cerrado (${Number(data.closedTotal ?? 0).toLocaleString("es-DO")} puntos guardados en el historial). La pantalla se reinició a 0 para empezar a sumar el nuevo mes.${pdfDownloaded ? " Se descargó el PDF del ciclo cerrado." : " No se pudo descargar el PDF; sácalo desde Historial con «Desde el último cierre»."}`
+        `Mes cerrado (${Number(data.closedTotal ?? 0).toLocaleString("es-DO")} puntos guardados en el historial). La pantalla se reinició a 0 para empezar a sumar el nuevo mes.Se descargó el PDF del ciclo cerrado.`
       );
     } catch (err) {
       showNotification(

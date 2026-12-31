@@ -61,4 +61,22 @@ describe("Reporte desde el último cierre", () => {
     expect(cycle.total).toBe(7);
     expect(cycle.closures).toEqual([]);
   });
+  it("el reporte del ciclo nuevo no muestra movimientos anteriores al cierre del día de inicio", () => {
+    const { regular } = setup();
+    const log = (id: string, createdAt: string, units: number, before: number) => ({
+      id, actor_id: null, actor_email: "a@b.c", action_type: "BATCH_DAILY_SALES_UPDATE" as const, entity_type: "daily_sales" as const,
+      entity_id: "2026-12-05", sale_date: "2026-12-05", created_at: createdAt,
+      previous_values: { sellers: [{ seller_id: regular.id, units_sold: before }] },
+      new_values: { request: { mode: "add" }, sellers: [{ seller_id: regular.id, units_sold: units }] },
+    });
+    const close = {
+      id: "close", actor_id: null, actor_email: "a@b.c", action_type: "MONTH_CLOSED" as const, entity_type: "daily_sales" as const,
+      entity_id: "2026-12-05", sale_date: "2026-12-05", created_at: "2026-12-05T20:00:00Z",
+      previous_values: { total_points: 7, sellers: [{ seller_id: regular.id, month_points: 7, day_points_closed: 7 }] }, new_values: null,
+    };
+    const logs = [log("a", "2026-12-05T15:00:00Z", 7, 0), close, log("b", "2026-12-05T21:00:00Z", 3, 0)];
+    const base = { startDate: "2026-12-05", endDate: "2026-12-06", storeName: "T", sellers: [regular], sales: [], logs };
+    expect(buildPointsReport({ ...base, fromCycleStart: true }).movements.map((m) => m.points)).toEqual([3]);
+    expect(buildPointsReport(base).movements.map((m) => m.points)).toEqual([7, 3]);
+  });
 });
