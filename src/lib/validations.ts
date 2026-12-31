@@ -84,6 +84,7 @@ export const createSellerSchema = z.object({
   individual_goal: nonNegativeIntSchema.optional(),
   is_active: z.boolean().default(true),
   show_on_board: z.boolean().default(true),
+  seller_kind: z.enum(["regular", "monthly", "intern"]).optional(),
   display_order: z.number().int().min(0).max(999).default(0),
 });
 

@@ -20,6 +20,7 @@ import { ThemeToggle } from "@/components/ui/appearance-provider";
 import { YacellTechLogo } from "@/components/ui/yacelltech-logo";
 import { SellerPhotoField } from "@/components/admin/seller-photo-field";
 import { WeeklyDaysOff } from "@/components/admin/weekly-days-off";
+import { OtherSellers } from "@/components/admin/other-sellers";
 import { PointsReports, getDayBatches } from "@/components/admin/points-reports";
 import type { PointsReport } from "@/types/points-report";
 import { AvatarBadge } from "@/components/ui/avatar-badge";
@@ -34,7 +35,7 @@ interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-type AdminTab = "daily" | "reports" | "sellers" | "days-off" | "goals" | "manager" | "audit";
+type AdminTab = "daily" | "reports" | "others" | "sellers" | "days-off" | "goals" | "manager" | "audit";
 
 interface EditableDailyRow {
   seller_id: string;
@@ -833,6 +834,7 @@ export function AdminDashboard({
             ["daily", "Registro diario"],
             ["audit", "Historial"],
             ["sellers", "Vendedores"],
+            ["others", "Otros vendedores"],
             ["days-off", "Días libres"],
             ["goals", "Metas"],
             ["manager", "Manager General"],
@@ -840,6 +842,7 @@ export function AdminDashboard({
         </nav>
       </header>
       <main className="admin-main space-y-6">
+        {activeTab === "others" && <OtherSellers />}
         {activeTab === "days-off" && (
           <WeeklyDaysOff sellers={snapshot.allSellersAdminTable.map(({ seller }) => seller)} />
         )}

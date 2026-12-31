@@ -179,7 +179,13 @@ export function buildSalesBoardSnapshot(params: {
   dayOffSellerIds?: string[];
   streakToday?: string;
 }): SalesBoardSnapshot {
-  const { settings, sellers, dailySales, dateFilter, dataSource, movements } = params;
+  const { settings, dailySales, dateFilter, dataSource } = params;
+  // "Otros vendedores" (mensuales y pasantes) no entran al tablero, a los totales ni a la meta del Manager.
+  const isOtherSeller = (seller: Seller) => (seller.seller_kind ?? "regular") !== "regular";
+  const sellers = params.sellers.filter((seller) => !isOtherSeller(seller));
+  const otherSellerList = params.sellers.filter(isOtherSeller);
+  const otherIds = new Set(otherSellerList.map((seller) => seller.id));
+  const movements = params.movements?.filter((movement) => !otherIds.has(movement.sellerId));
 
   const datesInRange = enumerateDatesBetween(dateFilter.startDate, dateFilter.endDate);
   const numDays = Math.max(1, datesInRange.length);
@@ -215,7 +221,12 @@ export function buildSalesBoardSnapshot(params: {
 
   let latestGlobalUpdate = settings.updated_at;
 
+  const otherTotals = new Map<string, number>();
   for (const sale of deduplicatedSalesMap.values()) {
+    if (otherIds.has(sale.seller_id)) {
+      otherTotals.set(sale.seller_id, (otherTotals.get(sale.seller_id) ?? 0) + Math.max(0, Math.floor(sale.units_sold)));
+      continue;
+    }
     const safeUnits = Math.max(0, Math.floor(sale.units_sold));
     const prev = salesBySeller.get(sale.seller_id) ?? {
       totalUnits: 0,
@@ -323,6 +334,7 @@ export function buildSalesBoardSnapshot(params: {
     },
     rankedSellers,
     allSellersAdminTable,
+    otherSellers: otherSellerList.map((seller) => ({ seller, unitsSold: otherTotals.get(seller.id) ?? 0 })),
     lastUpdatedIso: latestGlobalUpdate,
     dataSource,
     movements,

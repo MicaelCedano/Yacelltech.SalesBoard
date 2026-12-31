@@ -33,10 +33,14 @@ export interface AppSettings {
   updated_at: string;
 }
 
+/** regular = vendedor del tablero; monthly = solo viene mensual; intern = pasante. Los dos últimos no salen en la TV. */
+export type SellerKind = "regular" | "monthly" | "intern";
+
 export interface Seller {
   id: string;
   full_name: string;
   is_manager?: boolean;
+  seller_kind?: SellerKind;
   avatar_url: string | null;
   avatar_display?: SellerPhotoDisplay | null;
   bar_color: string;
@@ -146,6 +150,8 @@ export interface SalesBoardSnapshot {
   managerContribution?: Pick<RankedSellerStat, "seller" | "unitsSold" | "recordVersion">;
   rankedSellers: RankedSellerStat[];
   allSellersAdminTable: RankedSellerStat[];
+  /** "Otros vendedores" (mensuales y pasantes): fuera del tablero y de los totales; solo para el reporte. Solo uso admin. */
+  otherSellers?: { seller: Seller; unitsSold: number }[];
   lastUpdatedIso: string;
   dataSource: "supabase" | "demo-local";
   movements?: {

@@ -25,6 +25,7 @@ export interface PointsReport {
   sellers: {
     id: string;
     name: string;
+    kind?: "regular" | "monthly" | "intern";
     active: boolean;
     total: number;
     avatar_url?: string | null;
