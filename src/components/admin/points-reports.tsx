@@ -140,7 +140,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
   const [dayOffStatuses, setDayOffStatuses] = useState<Record<string, boolean | null> | null>(null);
   const [dayOffDate, setDayOffDate] = useState(today);
   const [dayOffError, setDayOffError] = useState("");
-  const [busy, setBusy] = useState<"json" | "xlsx" | null>(null);
+  const [busy, setBusy] = useState<"json" | "xlsx" | "pdf" | null>(null);
   const [error, setError] = useState("");
   const [exported, setExported] = useState(false);
 
@@ -152,7 +152,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
 
   const generate = useCallback(
     async (
-      format: "json" | "xlsx",
+      format: "json" | "xlsx" | "pdf",
       customStart?: string,
       customEnd?: string,
       targetSellerId?: string
@@ -160,7 +160,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
       const rangeStart = customStart ?? startDate;
       const rangeEnd = customEnd ?? endDate;
       setError("");
-      if (format === "xlsx") setExported(false);
+      if (format !== "json") setExported(false);
       const parsed = pointsReportRangeSchema.safeParse({
         startDate: rangeStart,
         endDate: rangeEnd,
@@ -220,7 +220,7 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
           const url = URL.createObjectURL(await response.blob());
           const link = document.createElement("a");
           link.href = url;
-          link.download = `YacellTech${sellerTag}-puntos-${rangeStart}-a-${rangeEnd}.xlsx`;
+          link.download = `YacellTech${format === "pdf" ? "" : sellerTag}-puntos-${rangeStart}-a-${rangeEnd}.${format}`;
           document.body.appendChild(link);
           link.click();
           link.remove();
@@ -458,6 +458,22 @@ export function PointsReports({ onSelectDateForEditing }: PointsReportsProps = {
             {selectedSellerId === "all"
               ? "Exportar Excel"
               : `Exportar Excel (${report?.sellers.find((s) => s.id === selectedSellerId)?.name ?? "Vendedor"})`}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void generate("pdf", undefined, undefined, "all")}
+            disabled={Boolean(busy)}
+            title="Descargar el reporte completo en PDF, con los otros vendedores al final"
+          >
+            {busy === "pdf" ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            Exportar PDF
           </Button>
         </fieldset>
 
