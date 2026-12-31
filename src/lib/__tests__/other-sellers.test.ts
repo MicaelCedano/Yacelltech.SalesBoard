@@ -26,7 +26,7 @@ describe("Otros vendedores (mensuales y pasantes)", () => {
     expect(snapshot.manager.totalUnitsSold).toBe(10);
     expect(snapshot.rankedSellers.map((r) => r.seller.id)).toEqual([regular.id]);
     expect(snapshot.allSellersAdminTable.map((r) => r.seller.id)).toEqual([regular.id]);
-    expect(snapshot.otherSellers).toEqual([{ seller: other, unitsSold: 25 }]);
+    expect(snapshot.otherSellers).toEqual([{ seller: other, unitsSold: 25, recordVersion: 1 }]);
   });
   it("salen en el reporte al final con su tipo", () => {
     const { regular, other, sellers, sales } = setup();

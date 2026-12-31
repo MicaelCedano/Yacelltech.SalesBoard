@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     const others = (day.otherSellers ?? []).map((item) => ({
       seller: item.seller,
       dayPoints: item.unitsSold,
+      dayVersion: item.recordVersion,
       monthPoints: monthPoints.get(item.seller.id) ?? 0,
     }));
     return NextResponse.json({ date, monthLabel: month.dateFilter.label, others }, { headers: { "Cache-Control": "private, no-store" } });

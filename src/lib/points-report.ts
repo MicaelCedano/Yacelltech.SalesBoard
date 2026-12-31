@@ -57,8 +57,10 @@ export function buildPointsReport(input: {
         dayPointsClosed: dayClosedPts,
       });
     }
+    // total_points guardado es solo del tablero; los "otros vendedores" se suman aparte para que el reporte cuadre.
+    const othersSum = closureSellers.reduce((sum, s) => sum + ((sellerById.get(s.sellerId)?.seller_kind ?? "regular") !== "regular" ? s.monthPoints : 0), 0);
     const totalPoints = typeof log.previous_values?.total_points === "number" && Number.isSafeInteger(log.previous_values.total_points)
-      ? log.previous_values.total_points
+      ? log.previous_values.total_points + othersSum
       : closureSum;
     closures.push({
       id: log.id,

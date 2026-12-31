@@ -222,9 +222,11 @@ export function buildSalesBoardSnapshot(params: {
   let latestGlobalUpdate = settings.updated_at;
 
   const otherTotals = new Map<string, number>();
+  const otherVersions = new Map<string, number>();
   for (const sale of deduplicatedSalesMap.values()) {
     if (otherIds.has(sale.seller_id)) {
       otherTotals.set(sale.seller_id, (otherTotals.get(sale.seller_id) ?? 0) + Math.max(0, Math.floor(sale.units_sold)));
+      otherVersions.set(sale.seller_id, Math.max(otherVersions.get(sale.seller_id) ?? 0, sale.version));
       continue;
     }
     const safeUnits = Math.max(0, Math.floor(sale.units_sold));
@@ -334,7 +336,7 @@ export function buildSalesBoardSnapshot(params: {
     },
     rankedSellers,
     allSellersAdminTable,
-    otherSellers: otherSellerList.map((seller) => ({ seller, unitsSold: otherTotals.get(seller.id) ?? 0 })),
+    otherSellers: otherSellerList.map((seller) => ({ seller, unitsSold: otherTotals.get(seller.id) ?? 0, recordVersion: otherVersions.get(seller.id) ?? 0 })),
     lastUpdatedIso: latestGlobalUpdate,
     dataSource,
     movements,
