@@ -8,6 +8,8 @@ export function buildPointsReport(input: {
   sellers: Seller[]; sales: DailySaleRecord[]; logs: AuditLogEntry[];
   /** Reporte "desde el último cierre": los puntos cerrados el día de inicio pertenecen al ciclo anterior y no se cuentan. */
   fromCycleStart?: boolean;
+  /** Nombre configurado del manager de la tienda; sustituye al nombre genérico de su fila. */
+  managerName?: string;
 }): PointsReport {
   const { startDate, endDate } = pointsReportRangeSchema.parse(input);
   const dates = enumerateDatesBetween(startDate, endDate);
@@ -15,8 +17,9 @@ export function buildPointsReport(input: {
   // Los "otros vendedores" (mensuales y pasantes) van al final del reporte, con su tipo junto al nombre.
   const kindRank = (seller: Seller) => ((seller.seller_kind ?? "regular") === "regular" ? 0 : 1);
   const sellers = [...input.sellers].sort((a, b) => kindRank(a) - kindRank(b) || a.display_order - b.display_order || a.full_name.localeCompare(b.full_name, "es"));
+  const managerName = input.managerName?.trim();
   const reportName = (seller: Seller) =>
-    seller.seller_kind === "monthly" ? `${seller.full_name} (Mensual)` : seller.seller_kind === "intern" ? `${seller.full_name} (Pasante)` : seller.full_name;
+    seller.is_manager && managerName ? managerName : seller.seller_kind === "monthly" ? `${seller.full_name} (Mensual)` : seller.seller_kind === "intern" ? `${seller.full_name} (Pasante)` : seller.full_name;
   const sellerById = new Map(sellers.map((seller) => [seller.id, seller]));
   const sales = new Map<string, DailySaleRecord>();
   for (const sale of input.sales) {
