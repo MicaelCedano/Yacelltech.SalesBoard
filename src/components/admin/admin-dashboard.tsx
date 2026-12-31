@@ -56,6 +56,7 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("daily");
   const [snapshot, setSnapshot] = useState<SalesBoardSnapshot>(initialSnapshot);
+  const [lastResetAt, setLastResetAt] = useState<string | null | undefined>(undefined);
 
   // Fecha de registro diario seleccionada (Por defecto Hoy en America/Santo_Domingo)
   const todaySantoDomingo = useMemo(() => getSantoDomingoToday(), []);
@@ -287,6 +288,19 @@ export function AdminDashboard({
     },
     [showNotification, syncRowsFromSnapshot, loadMonthSnapshot]
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/last-reset", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d) setLastResetAt(d.lastResetAt ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     void loadDailyData(selectedDate);
@@ -551,6 +565,7 @@ export function AdminDashboard({
       }
 
       setShowCloseMonthConfirm(false);
+      setLastResetAt(new Date().toISOString());
       setDailyMode("add");
       setSelectedDate(todaySantoDomingo);
       const nextSnapshot = data.snapshot as SalesBoardSnapshot;
@@ -1050,6 +1065,7 @@ export function AdminDashboard({
                   <span>Devolución de puntos</span>
                 </Button>
               </div>
+              <div className="flex flex-col items-end gap-1">
               <Button
                 type="button"
                 variant="outline"
@@ -1060,6 +1076,19 @@ export function AdminDashboard({
                 <RotateCcw className="h-4 w-4" />
                 <span>Cerrar mes / Reiniciar pantalla</span>
               </Button>
+              {lastResetAt !== undefined && (
+                <p className="text-xs text-secondary">
+                  Último reinicio:{" "}
+                  {lastResetAt
+                    ? new Intl.DateTimeFormat("es-DO", {
+                        timeZone: "America/Santo_Domingo",
+                        dateStyle: "long",
+                        timeStyle: "short",
+                      }).format(new Date(lastResetAt))
+                    : "nunca"}
+                </p>
+              )}
+              </div>
             </div>
             {showCloseMonthConfirm && (
               <div role="region" aria-label="Confirmar cierre de mes" className="rounded-2xl border border-separator bg-surface p-5 space-y-4 shadow-subtle">
