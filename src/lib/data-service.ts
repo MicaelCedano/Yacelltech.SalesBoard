@@ -492,10 +492,11 @@ export async function closeCurrentMonthAndResetBoard(
     throw new Error("La fecha de cierre no puede ser futura.");
   }
 
-  let [beforeMonthSnap, beforeDaySnap] = await Promise.all([
+  const [currentMonthSnap, beforeDaySnap] = await Promise.all([
     fetchSalesBoardSnapshot({ preset: "thisMonth" }),
     fetchSalesBoardSnapshot({ preset: "custom", customStart: closeDate, customEnd: closeDate }),
   ]);
+  let beforeMonthSnap = currentMonthSnap;
 
   // Si se cierra en una fecha pasada, el ciclo cerrado llega solo hasta esa fecha;
   // lo cargado después queda en el ciclo nuevo.
