@@ -477,11 +477,14 @@ export async function saveBatchDailySales(
 async function fetchCycleStartMarker(): Promise<string | null> {
   const supabase = await getSupabaseServerClient();
   if (supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("daily_goals")
       .select("general_goal")
       .eq("goal_date", CYCLE_START_MARKER_GOAL_DATE)
       .maybeSingle();
+    if (error) {
+      throw new Error(`No se pudo leer el inicio del ciclo: ${error.message}`);
+    }
     return decodeGoalIntAsDate(data?.general_goal);
   }
   const marker = readDemoDatabase().dailyGoals.find((g) => g.goal_date === CYCLE_START_MARKER_GOAL_DATE);
