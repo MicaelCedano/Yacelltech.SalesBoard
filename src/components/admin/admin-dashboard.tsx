@@ -12,6 +12,7 @@ import {
   addDaysToDateString,
   formatLongDateSantoDomingo,
   formatShortDateEs,
+  getFirstDayOfMonth,
   getSantoDomingoToday,
 } from "@/lib/date-utils";
 import { DEFAULT_SELLER_PHOTO_DISPLAY, type SellerPhotoDisplay } from "@/lib/seller-photo-display";
@@ -247,8 +248,9 @@ export function AdminDashboard({
   // Vista previa del cierre cuando se elige una fecha pasada: totales del ciclo hasta esa fecha
   const [closePreview, setClosePreview] = useState<SalesBoardSnapshot | null>(null);
   useEffect(() => {
-    const start = monthSnapshot.dateFilter.startDate;
-    if (!showCloseMonthConfirm || !closeDate || closeDate >= todaySantoDomingo || closeDate < start) {
+    const monthStart = monthSnapshot.dateFilter.startDate;
+    const start = closeDate && closeDate < monthStart ? getFirstDayOfMonth(closeDate) : monthStart;
+    if (!showCloseMonthConfirm || !closeDate || closeDate >= todaySantoDomingo) {
       setClosePreview(null);
       return;
     }
@@ -581,7 +583,11 @@ export function AdminDashboard({
       try {
         const cycleRes = await fetch("/api/board?preset=thisMonth", { cache: "no-store" });
         const cycleData = cycleRes.ok ? ((await cycleRes.json()) as SalesBoardSnapshot) : null;
-        const cycleStart = cycleData?.dateFilter.startDate;
+        const monthStartForPdf = cycleData?.dateFilter.startDate;
+        const cycleStart =
+          monthStartForPdf && effectiveCloseDate < monthStartForPdf
+            ? getFirstDayOfMonth(effectiveCloseDate)
+            : monthStartForPdf;
         if (cycleStart) {
           const pdfRes = await fetch(
             `/api/admin/reports?startDate=${cycleStart}&endDate=${effectiveCloseDate}&format=pdf&cycle=1`,
@@ -1169,7 +1175,6 @@ export function AdminDashboard({
                       type="date"
                       value={closeDate || todaySantoDomingo}
                       max={todaySantoDomingo}
-                      min={monthSnapshot.dateFilter.startDate}
                       disabled={isClosingMonth}
                       onChange={(e) => setCloseDate(e.target.value)}
                       className="rounded-lg border border-separator bg-surface px-2.5 py-1 tabular-nums"
