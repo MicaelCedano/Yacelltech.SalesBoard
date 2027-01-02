@@ -244,6 +244,28 @@ export function AdminDashboard({
     }
   }, []);
 
+  // Vista previa del cierre cuando se elige una fecha pasada: totales del ciclo hasta esa fecha
+  const [closePreview, setClosePreview] = useState<SalesBoardSnapshot | null>(null);
+  useEffect(() => {
+    const start = monthSnapshot.dateFilter.startDate;
+    if (!showCloseMonthConfirm || !closeDate || closeDate >= todaySantoDomingo || closeDate < start) {
+      setClosePreview(null);
+      return;
+    }
+    let cancelled = false;
+    void fetch(`/api/board?preset=custom&startDate=${start}&endDate=${closeDate}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) setClosePreview(data as SalesBoardSnapshot | null);
+      })
+      .catch(() => {
+        if (!cancelled) setClosePreview(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showCloseMonthConfirm, closeDate, todaySantoDomingo, monthSnapshot.dateFilter.startDate]);
+
   // Cargar datos para la fecha seleccionada en Registro Diario
   const loadDailyData = useCallback(
     async (dateStr: string) => {
@@ -1155,19 +1177,19 @@ export function AdminDashboard({
                   </label>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-secondary">
-                      Puntos acumulados del mes actual ({monthSnapshot.dateFilter.label}):
+                      Puntos acumulados del mes actual ({(closePreview ?? monthSnapshot).dateFilter.label}):
                     </span>
                     <strong className="text-sm text-foreground tabular-nums">
-                      {monthSnapshot.manager.totalUnitsSold.toLocaleString("es-DO")} puntos
+                      {(closePreview ?? monthSnapshot).manager.totalUnitsSold.toLocaleString("es-DO")} puntos
                     </strong>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {monthSnapshot.managerContribution && (
+                    {(closePreview ?? monthSnapshot).managerContribution && (
                       <span className="rounded-lg border border-separator bg-surface px-2.5 py-1 tabular-nums">
-                        Manager General {monthSnapshot.managerContribution.unitsSold.toLocaleString("es-DO")}
+                        Manager General {((closePreview ?? monthSnapshot).managerContribution?.unitsSold ?? 0).toLocaleString("es-DO")}
                       </span>
                     )}
-                    {monthSnapshot.allSellersAdminTable.map((item) => (
+                    {(closePreview ?? monthSnapshot).allSellersAdminTable.map((item) => (
                       <span
                         key={item.seller.id}
                         className="rounded-lg border border-separator bg-surface px-2.5 py-1 tabular-nums"
