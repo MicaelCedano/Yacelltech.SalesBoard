@@ -487,10 +487,31 @@ export async function closeCurrentMonthAndResetBoard(
   const requestId = input.request_id ?? crypto.randomUUID();
   const markerGoalInt = encodeDateAsGoalInt(closeDate);
 
-  const [beforeMonthSnap, beforeDaySnap] = await Promise.all([
+  const today = getSantoDomingoToday();
+  if (closeDate > today) {
+    throw new Error("La fecha de cierre no puede ser futura.");
+  }
+
+  const [currentMonthSnap, beforeDaySnap] = await Promise.all([
     fetchSalesBoardSnapshot({ preset: "thisMonth" }),
     fetchSalesBoardSnapshot({ preset: "custom", customStart: closeDate, customEnd: closeDate }),
   ]);
+  let beforeMonthSnap = currentMonthSnap;
+
+  // Si se cierra en una fecha pasada, el ciclo cerrado llega solo hasta esa fecha;
+  // lo cargado después queda en el ciclo nuevo.
+  if (closeDate < beforeMonthSnap.dateFilter.startDate) {
+    throw new Error(
+      `La fecha de cierre no puede ser anterior al inicio del ciclo actual (${beforeMonthSnap.dateFilter.startDate}).`
+    );
+  }
+  if (closeDate < today) {
+    beforeMonthSnap = await fetchSalesBoardSnapshot({
+      preset: "custom",
+      customStart: beforeMonthSnap.dateFilter.startDate,
+      customEnd: closeDate,
+    });
+  }
 
   const dayPointsBySeller = new Map<string, number>();
   for (const item of beforeDaySnap.allSellersAdminTable) {

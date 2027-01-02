@@ -69,6 +69,7 @@ export function AdminDashboard({
   const [isSavingDaily, setIsSavingDaily] = useState(false);
   const [isClosingMonth, setIsClosingMonth] = useState(false);
   const [showCloseMonthConfirm, setShowCloseMonthConfirm] = useState(false);
+  const [closeDate, setCloseDate] = useState("");
   const [monthSnapshot, setMonthSnapshot] = useState<SalesBoardSnapshot>(initialSnapshot);
   const [dailyMode, setDailyMode] = useState<"add" | "set">("add");
   const [loadedDailyDate, setLoadedDailyDate] = useState<string | null>(null);
@@ -550,6 +551,7 @@ export function AdminDashboard({
   // Cerrar mes y reiniciar la pantalla pública y el contador actual a 0 (conservando el historial diario)
   const handleCloseMonthAndResetBoard = async () => {
     if (isClosingMonth || isSavingDaily) return;
+    const effectiveCloseDate = closeDate || todaySantoDomingo;
     setIsClosingMonth(true);
     let pdfDownloaded = false;
     try {
@@ -560,14 +562,14 @@ export function AdminDashboard({
         const cycleStart = cycleData?.dateFilter.startDate;
         if (cycleStart) {
           const pdfRes = await fetch(
-            `/api/admin/reports?startDate=${cycleStart}&endDate=${todaySantoDomingo}&format=pdf&cycle=1`,
+            `/api/admin/reports?startDate=${cycleStart}&endDate=${effectiveCloseDate}&format=pdf&cycle=1`,
             { cache: "no-store" }
           );
           if (pdfRes.ok) {
             const url = URL.createObjectURL(await pdfRes.blob());
             const link = document.createElement("a");
             link.href = url;
-            link.download = `YacellTech-cierre-${cycleStart}-a-${todaySantoDomingo}.pdf`;
+            link.download = `YacellTech-cierre-${cycleStart}-a-${effectiveCloseDate}.pdf`;
             document.body.appendChild(link);
             link.click();
             link.remove();
@@ -589,7 +591,7 @@ export function AdminDashboard({
         body: JSON.stringify({
           request_id: crypto.randomUUID(),
           mode: "close_month",
-          sale_date: todaySantoDomingo,
+          sale_date: effectiveCloseDate,
         }),
       });
       const data = await res.json();
@@ -598,13 +600,14 @@ export function AdminDashboard({
       }
 
       setShowCloseMonthConfirm(false);
+      setCloseDate("");
       setLastResetAt(new Date().toISOString());
       setDailyMode("add");
-      setSelectedDate(todaySantoDomingo);
+      setSelectedDate(effectiveCloseDate);
       const nextSnapshot = data.snapshot as SalesBoardSnapshot;
       setSnapshot(nextSnapshot);
       syncRowsFromSnapshot(nextSnapshot);
-      setLoadedDailyDate(todaySantoDomingo);
+      setLoadedDailyDate(effectiveCloseDate);
       if (data.monthSnapshot) {
         setMonthSnapshot(data.monthSnapshot as SalesBoardSnapshot);
       } else {
@@ -1136,6 +1139,20 @@ export function AdminDashboard({
                   </p>
                 </div>
                 <div className="rounded-xl border border-separator bg-muted p-3.5 text-xs space-y-2">
+                  <label className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-secondary">
+                      Fecha de cierre (el nuevo ciclo empieza ese día; lo que cargues en esa fecha después del cierre cuenta en el ciclo nuevo):
+                    </span>
+                    <input
+                      type="date"
+                      value={closeDate || todaySantoDomingo}
+                      max={todaySantoDomingo}
+                      min={monthSnapshot.dateFilter.startDate}
+                      disabled={isClosingMonth}
+                      onChange={(e) => setCloseDate(e.target.value)}
+                      className="rounded-lg border border-separator bg-surface px-2.5 py-1 tabular-nums"
+                    />
+                  </label>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-secondary">
                       Puntos acumulados del mes actual ({monthSnapshot.dateFilter.label}):
