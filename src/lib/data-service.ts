@@ -474,6 +474,20 @@ export async function saveBatchDailySales(
  * Cierra el mes/ciclo actual y reinicia la pantalla pública y el contador activo a 0,
  * preservando intacto el historial diario de cada vendedor en reportes y Excel.
  */
+async function fetchCycleStartMarker(): Promise<string | null> {
+  const supabase = await getSupabaseServerClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from("daily_goals")
+      .select("general_goal")
+      .eq("goal_date", CYCLE_START_MARKER_GOAL_DATE)
+      .maybeSingle();
+    return decodeGoalIntAsDate(data?.general_goal);
+  }
+  const marker = readDemoDatabase().dailyGoals.find((g) => g.goal_date === CYCLE_START_MARKER_GOAL_DATE);
+  return decodeGoalIntAsDate(marker?.general_goal);
+}
+
 export async function closeCurrentMonthAndResetBoard(
   input: CloseMonthSalesInput,
   actor: AdminActor
@@ -500,15 +514,22 @@ export async function closeCurrentMonthAndResetBoard(
 
   // Si se cierra en una fecha pasada, el ciclo cerrado llega solo hasta esa fecha;
   // lo cargado después queda en el ciclo nuevo.
-  if (closeDate < beforeMonthSnap.dateFilter.startDate) {
-    throw new Error(
-      `La fecha de cierre no puede ser anterior al inicio del ciclo actual (${beforeMonthSnap.dateFilter.startDate}).`
-    );
+  let cycleStartForClose = beforeMonthSnap.dateFilter.startDate;
+  if (closeDate < cycleStartForClose) {
+    // Sin marcador de ciclo, "este mes" arranca el día 1 del mes actual; si la fecha de cierre
+    // cae en un mes anterior, el ciclo cerrado empieza el día 1 de ese mes.
+    const marker = await fetchCycleStartMarker();
+    if (marker && marker > closeDate) {
+      throw new Error(
+        `La fecha de cierre no puede ser anterior al inicio del ciclo actual (${marker}).`
+      );
+    }
+    cycleStartForClose = getFirstDayOfMonth(closeDate);
   }
-  if (closeDate < today) {
+  if (closeDate < today || cycleStartForClose !== beforeMonthSnap.dateFilter.startDate) {
     beforeMonthSnap = await fetchSalesBoardSnapshot({
       preset: "custom",
-      customStart: beforeMonthSnap.dateFilter.startDate,
+      customStart: cycleStartForClose,
       customEnd: closeDate,
     });
   }
